@@ -1,0 +1,148 @@
+import type { Dish, Kitchen, Step, Task } from '../types';
+
+export interface Plan {
+  tasks: Task[];
+  warnings: string[];
+}
+
+/** A run of steps that must follow each other with no gap. */
+interface Block {
+  steps: Step[];
+  minutes: number;
+}
+
+const SEARCH_LIMIT = 36 * 60;
+const EARLY_WARNING_MINUTES = 15;
+
+function toBlocks(dish: Dish): Block[] {
+  const blocks: Block[] = [];
+  for (const step of dish.steps) {
+    const last = blocks[blocks.length - 1];
+    if (last && step.noGap) {
+      last.steps.push(step);
+      last.minutes += step.minutes;
+    } else {
+      blocks.push({ steps: [step], minutes: step.minutes });
+    }
+  }
+  return blocks;
+}
+
+const overlaps = (a: Task, start: number, end: number) => a.start < end && start < a.end;
+
+/** Highest number of tasks running at once within [start, end). */
+function peak(tasks: Task[], start: number, end: number): number {
+  const inRange = tasks.filter((t) => overlaps(t, start, end));
+  const points = [start, ...inRange.map((t) => t.start).filter((s) => s > start)];
+  return Math.max(0, ...points.map((p) => inRange.filter((t) => t.start <= p && p < t.end).length));
+}
+
+function ovenFits(used: Task[], task: Task, kitchen: Kitchen): boolean {
+  const { start, end, step, dishId } = task;
+  for (const other of used) {
+    const sameTemp = other.step.temp === step.temp;
+    if (overlaps(other, start, end)) {
+      if (!sameTemp) return false;
+    } else if (!sameTemp && other.dishId !== dishId) {
+      // Time for the oven to reach a different temperature between dishes.
+      const gap = other.start >= end ? other.start - end : start - other.end;
+      if (gap < kitchen.preheatMinutes) return false;
+    }
+  }
+  return peak(used, start, end) < kitchen.traysPerOven;
+}
+
+/** Books the appliance and cook for one task, or returns null if there is no room. */
+function reserve(booked: Task[], task: Task, kitchen: Kitchen, keep?: number): Task | null {
+  const { start, end, step } = task;
+  if (step.handsOn && booked.some((t) => t.step.handsOn && overlaps(t, start, end))) return null;
+
+  const same = booked.filter((t) => t.step.appliance === step.appliance);
+  switch (step.appliance) {
+    case 'none':
+      return task;
+    case 'hob':
+      return peak(same, start, end) < kitchen.burners ? task : null;
+    case 'microwave':
+      return peak(same, start, end) < kitchen.microwaves ? task : null;
+    case 'airfryer':
+      for (let unit = 0; unit < kitchen.drawers; unit++) {
+        if (!same.some((t) => t.unit === unit && overlaps(t, start, end))) return { ...task, unit };
+      }
+      return null;
+    case 'oven':
+      for (let unit = 0; unit < kitchen.ovens; unit++) {
+        if (keep !== undefined && unit !== keep) continue;
+        const used = same.filter((t) => t.unit === unit);
+        if (ovenFits(used, task, kitchen)) return { ...task, unit };
+      }
+      return null;
+  }
+}
+
+/** Finds the latest slot for a block that ends no later than the deadline. */
+function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitchen: Kitchen): Task[] | null {
+  for (let end = deadline; end >= deadline - SEARCH_LIMIT; end--) {
+    let start = end - block.minutes;
+    const placed: Task[] = [];
+    for (const step of block.steps) {
+      const task = reserve(
+        [...booked, ...placed],
+        { step, dishId: dish.id, dishName: dish.name, start, end: start + step.minutes },
+        kitchen,
+        // Food stays in the same oven or drawer for steps that run on from each other.
+        [...placed].reverse().find((t) => t.step.appliance === step.appliance)?.unit,
+      );
+      if (!task) break;
+      placed.push(task);
+      start = task.end;
+    }
+    if (placed.length === block.steps.length) return placed;
+  }
+  return null;
+}
+
+/**
+ * Schedules backwards from serving time (minute 0). Each round books whichever
+ * remaining block can finish latest, longest dish first on a tie.
+ */
+export function buildPlan(dishes: Dish[], kitchen: Kitchen): Plan {
+  const booked: Task[] = [];
+  const warnings: string[] = [];
+  const queue = dishes
+    .filter((d) => d.steps.length > 0)
+    .map((dish) => ({ dish, blocks: toBlocks(dish), deadline: 0 }));
+
+  while (queue.some((q) => q.blocks.length > 0)) {
+    let best: { item: (typeof queue)[number]; tasks: Task[]; remaining: number } | null = null;
+    for (const item of queue) {
+      const block = item.blocks[item.blocks.length - 1];
+      if (!block) continue;
+      const tasks = place(booked, item.dish, block, item.deadline, kitchen);
+      if (!tasks) {
+        warnings.push(`${item.dish.name} can't be fitted in. Check the kitchen has the equipment it needs.`);
+        item.blocks = [];
+        continue;
+      }
+      const remaining = item.blocks.reduce((sum, b) => sum + b.minutes, 0);
+      const end = tasks[tasks.length - 1].end;
+      const bestEnd = best ? best.tasks[best.tasks.length - 1].end : -Infinity;
+      if (end > bestEnd || (end === bestEnd && remaining > best!.remaining)) best = { item, tasks, remaining };
+    }
+    if (!best) break;
+    booked.push(...best.tasks);
+    best.item.blocks.pop();
+    best.item.deadline = best.tasks[0].start;
+  }
+
+  for (const { dish } of queue) {
+    const ends = booked.filter((t) => t.dishId === dish.id).map((t) => t.end);
+    const early = ends.length ? -Math.max(...ends) : 0;
+    if (early > EARLY_WARNING_MINUTES) {
+      warnings.push(`${dish.name} will be ready ${early} min early because the kitchen is busy. Plan to keep it warm.`);
+    }
+  }
+
+  booked.sort((a, b) => a.start - b.start || a.end - b.end);
+  return { tasks: booked, warnings };
+}

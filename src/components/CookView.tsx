@@ -1,0 +1,143 @@
+import { useEffect, useState } from 'react';
+import { audioReady, ringBell, unlockAudio, useWakeLock } from '../lib/device';
+import { buildEvents, placeLabel } from '../lib/events';
+import { clock, countdown } from '../lib/format';
+import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
+
+interface Props {
+  session: Session;
+  onChange: (s: Session) => void;
+  onStop: () => void;
+}
+
+export function CookView({ session, onChange, onStop }: Props) {
+  const wake = useWakeLock();
+  const [now, setNow] = useState(Date.now);
+
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const timer = setInterval(tick, 500);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+
+  const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE);
+  const acked = new Set(session.acked);
+  const due = events.filter((e) => e.at <= now && !acked.has(e.id));
+  const upcoming = events.filter((e) => e.at > now).slice(0, 5);
+  const running = session.tasks.filter((t) => t.start <= now && now < t.end);
+  const finished = events.every((e) => acked.has(e.id));
+
+  // Ring until every due action is ticked off.
+  const dueKey = due.map((e) => e.id).join();
+  useEffect(() => {
+    if (!dueKey) return;
+    ringBell();
+    const timer = setInterval(ringBell, 5000);
+    return () => clearInterval(timer);
+  }, [dueKey]);
+
+  const ack = (id: string) => onChange({ ...session, acked: [...session.acked, id] });
+
+  return (
+    <>
+      <div className="card status">
+        <p className="big">
+          {finished ? 'Enjoy your dinner!' : now < session.serveAt ? countdown(session.serveAt - now) : 'Time to serve'}
+        </p>
+        <p>Serving at {clock(session.serveAt)}</p>
+        {wake === 'on' ? (
+          <p className="ok">Screen will stay on</p>
+        ) : (
+          <p className="warn">
+            {wake === 'unsupported'
+              ? "This browser can't keep the screen on. Turn auto-lock off in your phone's settings."
+              : 'Screen lock not held. Tap anywhere. If this stays, turn off battery saver.'}
+          </p>
+        )}
+        {!audioReady() && (
+          <button className="primary" onClick={unlockAudio}>
+            Tap to turn sound on
+          </button>
+        )}
+      </div>
+
+      {due.length > 0 && (
+        <section className="due" role="alert">
+          <h2>Do now</h2>
+          {due.map((e) => (
+            <div key={e.id} className="card alarm">
+              <time>{clock(e.at)}</time>
+              <strong>{e.title}</strong>
+              <small>{e.detail}</small>
+              <button className="primary" onClick={() => ack(e.id)}>
+                Done
+              </button>
+            </div>
+          ))}
+          {due.length > 1 && (
+            <button onClick={() => onChange({ ...session, acked: [...session.acked, ...due.map((e) => e.id)] })}>
+              All done
+            </button>
+          )}
+        </section>
+      )}
+
+      {upcoming.length > 0 && (
+        <section>
+          <h2>Next</h2>
+          <ol className="timeline">
+            {upcoming.map((e) => (
+              <li key={e.id} className={e.kind}>
+                <time>{countdown(e.at - now)}</time>
+                <div>
+                  <strong>{e.title}</strong>
+                  <small>{e.detail}</small>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {running.length > 0 && (
+        <section>
+          <h2>On the go</h2>
+          {running.map((t) => (
+            <div key={t.step.id} className="card running">
+              <div>
+                <strong>
+                  {t.dishName}: {t.step.name}
+                </strong>
+                <small>{[`${countdown(t.end - now)} left`, placeLabel(t)].filter(Boolean).join(' · ')}</small>
+              </div>
+              <button onClick={() => onChange(extendTask(session, t.step.id, 5))}>+5 min</button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      <div className="row">
+        <button onClick={() => onChange(delayAll(session, 5, Date.now()))}>Running late: push back 5 min</button>
+        <button
+          onClick={() => {
+            unlockAudio();
+            setTimeout(ringBell, 200);
+          }}
+        >
+          Test the bell
+        </button>
+      </div>
+      <p className="note">Keep Dinner Bell open on screen and plugged in. It can't ring if you switch apps or lock the phone.</p>
+      <button
+        className="quiet"
+        onClick={() => confirm('Stop cooking? Your ticks and any delays will be lost.') && onStop()}
+      >
+        Stop cooking
+      </button>
+    </>
+  );
+}
