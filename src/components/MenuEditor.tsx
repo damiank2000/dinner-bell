@@ -1,4 +1,5 @@
 import { christmasMenu } from '../lib/christmas';
+import { newId } from '../lib/menus';
 import type { Appliance, Dish, Kitchen, Menu, Step } from '../types';
 import { NumberInput } from './NumberInput';
 
@@ -19,7 +20,6 @@ const KITCHEN: [keyof Kitchen, string, number, number][] = [
   ['preheatMinutes', 'Preheat minutes', 0, 30],
 ];
 
-const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const newStep = (): Step => ({ id: newId(), name: 'New step', minutes: 10, handsOn: false, appliance: 'none' });
 
 export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu) => void }) {
@@ -55,8 +55,7 @@ export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu)
       </details>
 
       <p className="note">
-        The Christmas timings are only a starting point. Change them to suit your joint and recipes, and check meat with
-        a thermometer. Oven temperatures are for fan ovens.
+        The starter timings are guesses. Change them to suit your food and recipes, and check meat with a thermometer. Oven temperatures are for fan ovens.
       </p>
 
       {menu.dishes.map((dish) => (
@@ -75,9 +74,9 @@ export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu)
       </button>
       <button
         className="quiet"
-        onClick={() => confirm('Replace your menu with the Christmas starter menu?') && onChange(christmasMenu())}
+        onClick={() => confirm('Replace this menu\'s dishes and settings with the Christmas starter?') && onChange(christmasMenu())}
       >
-        Reset to Christmas menu
+        Replace with Christmas starter
       </button>
     </>
   );

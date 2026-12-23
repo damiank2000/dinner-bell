@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Dish, Kitchen, Task } from '../types';
 import { christmasMenu } from './christmas';
 import { buildEvents } from './events';
+import { pieMenu } from './menus';
 import { buildPlan } from './schedule';
 import { delayAll, extendTask, MINUTE, startSession } from './session';
 
@@ -82,5 +83,15 @@ describe('events and delays', () => {
     expect(newRoast.end).toBe(roast.end + 10 * MINUTE);
     expect(rest.start).toBe(newRoast.end);
     expect(later.serveAt).toBe(serveAt + 10 * MINUTE);
+  });
+});
+
+describe('pie and veg starter', () => {
+  it('fits with no warnings', () => {
+    const pie = pieMenu(new Date('2026-12-23T17:00:00'));
+    const plan = buildPlan(pie.dishes, pie.kitchen);
+    expect(plan.warnings).toEqual([]);
+    check(plan.tasks, pie.dishes, pie.kitchen);
+    expect(pie.serveAt).toBe('2026-12-23T19:00');
   });
 });
