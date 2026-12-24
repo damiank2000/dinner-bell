@@ -61,7 +61,7 @@ const step = shape({
   applianceId: optional(text),
 } satisfies Record<keyof Step, Check>);
 
-const dish = shape({ id: text, name: text, steps: list(step) });
+const dish = shape({ id: text, name: text, steps: list(step), dishUp: optional(whole(0)) });
 
 const appliance = shape({
   id: text,
@@ -72,7 +72,7 @@ const appliance = shape({
   separate: flag,
 } satisfies Record<keyof Appliance, Check>);
 
-const menu = shape({ id: text, name: text, menu: shape({ serveAt: text, dishes: list(dish) }) });
+const menu = shape({ id: text, name: text, menu: shape({ serveAt: text, dishes: list(dish), toTable: optional(whole(0)) }) });
 
 const backup = shape({
   library: shape({ current: text, menus: (v) => list(menu)(v) && (v as unknown[]).length > 0 }),

@@ -31,6 +31,7 @@ export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
   const [stages, setStages] = useState<Stage[]>(() => [newStage('roast')]);
   const [steps, setSteps] = useState<Step[]>([]);
   const [keep, setKeep] = useState(true);
+  const [dishUp, setDishUp] = useState(5);
   const cooked = stages[0].method !== 'none';
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
       setKeep(!findSaved(saved, name));
       setSteps(dishSteps(prep, stages));
       setPage(3);
-    } else onAdd({ id: newId(), name: name.trim(), steps }, keep);
+    } else onAdd({ id: newId(), name: name.trim(), steps, dishUp }, keep);
   };
 
   const setStage = (index: number, patch: Partial<Stage>) =>
@@ -178,6 +179,10 @@ export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
                 </select>
               </label>
             )}
+            <label className="field">
+              Dishing up minutes (carve, drain, plate)
+              <NumberInput value={dishUp} min={0} max={120} onChange={setDishUp} />
+            </label>
           </>
         )}
 
@@ -193,6 +198,12 @@ export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
                 </small>
               </li>
             ))}
+            {dishUp > 0 && (
+              <li>
+                <strong>Dish up</strong>
+                <small>{dishUp} min</small>
+              </li>
+            )}
           </ol>
         )}
 

@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { localDateTime, soon } from '../lib/menus';
+import { NumberInput } from './NumberInput';
 
 interface Props {
-  onCreate: (name: string, serveAt: string) => void;
+  onCreate: (name: string, serveAt: string, toTable: number) => void;
   onCancel: () => void;
 }
 
 export function NewMenuDialog({ onCreate, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
+  const [toTable, setToTable] = useState(5);
   const [serveAt, setServeAt] = useState(() => soon(new Date()));
   const [earliest] = useState(() => localDateTime(new Date()));
 
@@ -22,7 +24,7 @@ export function NewMenuDialog({ onCreate, onCancel }: Props) {
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (name.trim()) onCreate(name.trim(), serveAt);
+          if (name.trim()) onCreate(name.trim(), serveAt, toTable);
         }}
       >
         <h2 id="new-menu-title">New menu</h2>
@@ -46,6 +48,10 @@ export function NewMenuDialog({ onCreate, onCancel }: Props) {
             value={serveAt}
             onChange={(e) => setServeAt(e.target.value)}
           />
+        </label>
+        <label className="field">
+          Minutes to get it all to the table
+          <NumberInput value={toTable} min={0} max={60} onChange={setToTable} />
         </label>
         <button className="primary" type="submit">
           Create menu

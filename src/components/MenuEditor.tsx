@@ -3,6 +3,7 @@ import { christmasMenu } from '../lib/christmas';
 import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
 import { copyDish, findSaved, saveDish } from '../lib/savedDishes';
+import { allSteps } from '../lib/schedule';
 import type { Dish, Kitchen, Menu, Method, Step } from '../types';
 import { NewDishDialog } from './NewDishDialog';
 import { SavedDishesDialog } from './SavedDishesDialog';
@@ -101,9 +102,9 @@ function DishCard({ dish, kitchen, saved, onSave, onChange, onRemove }: CardProp
   };
   const stored = findSaved(saved, dish.name);
   // Ids differ between copies, so compare everything else.
-  const content = (d: Dish) => JSON.stringify(d.steps.map(({ id: _, ...step }) => step));
+  const content = (d: Dish) => JSON.stringify([d.dishUp ?? 0, d.steps.map(({ id: _, ...step }) => step)]);
   const upToDate = !!stored && content(stored) === content(dish);
-  const total = dish.steps.reduce((sum, s) => sum + s.minutes, 0);
+  const total = allSteps(dish).reduce((sum, s) => sum + s.minutes, 0);
 
   return (
     <details className="card">
@@ -191,6 +192,10 @@ function DishCard({ dish, kitchen, saved, onSave, onChange, onRemove }: CardProp
       })}
 
       <button onClick={() => setSteps([...dish.steps, newStep()])}>+ Add a step</button>
+      <label className="field">
+        Dishing up minutes (carve, drain, plate)
+        <NumberInput value={dish.dishUp ?? 0} min={0} max={120} onChange={(dishUp) => onChange({ ...dish, dishUp })} />
+      </label>
       <button disabled={upToDate} onClick={onSave}>
         {upToDate ? 'Saved ✓' : stored ? 'Update saved dish' : 'Save this dish'}
       </button>

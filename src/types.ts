@@ -36,12 +36,16 @@ export interface Dish {
   id: string;
   name: string;
   steps: Step[];
+  /** Minutes to carve, drain or plate it once it's cooked. */
+  dishUp?: number;
 }
 
 export interface Menu {
   /** Local date-time, as used by <input type="datetime-local">. */
   serveAt: string;
   dishes: Dish[];
+  /** Minutes to get everything to the table, after the last dish is dished up. */
+  toTable?: number;
 }
 
 export interface Task {

@@ -138,3 +138,26 @@ describe('configured appliances', () => {
     expect(buildEvents(tasks, 0, steamer, 1)[0]).toMatchObject({ title: 'Turn on Steamer', at: -35 });
   });
 });
+
+describe('dishing up', () => {
+  const menu = christmasMenu().dishes.map((d) => ({ ...d, dishUp: d.id === 'beef' ? 10 : 2 }));
+
+  it('gives each dish its own slot, then time to get to the table', () => {
+    const { tasks, warnings } = buildPlan(menu, kitchen, 5);
+    expect(warnings).toEqual([]);
+    expect(tasks.find((t) => t.step.id === 'to-table')).toMatchObject({ start: -5, end: 0 });
+    const dishing = tasks.filter((t) => t.step.id.endsWith(':dishup'));
+    expect(dishing).toHaveLength(menu.length);
+    for (const t of dishing) {
+      expect(t.end).toBeLessThanOrEqual(-5);
+      const cooking = tasks.filter((o) => o.dishId === t.dishId && o !== t);
+      expect(Math.max(...cooking.map((o) => o.end))).toBeLessThanOrEqual(t.start);
+    }
+    for (const [a, b] of pairs(tasks)) if (overlap(a, b)) expect(a.step.handsOn && b.step.handsOn).toBe(false);
+  });
+
+  it('changes nothing when no time is given', () => {
+    const plain = christmasMenu().dishes;
+    expect(buildPlan(plain.map((d) => ({ ...d, dishUp: 0 })), kitchen, 0).tasks).toEqual(buildPlan(plain, kitchen).tasks);
+  });
+});

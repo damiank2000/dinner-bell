@@ -14,9 +14,22 @@ interface Block {
 const SEARCH_LIMIT = 36 * 60;
 const EARLY_WARNING_MINUTES = 15;
 
+const handsOnStep = (id: string, name: string, minutes: number): Step => ({
+  id,
+  name,
+  minutes,
+  handsOn: true,
+  appliance: 'none',
+});
+
+/** A dish's own steps, followed by dishing it up if that takes any time. */
+export function allSteps(dish: Dish): Step[] {
+  return dish.dishUp ? [...dish.steps, handsOnStep(`${dish.id}:dishup`, 'Dish up', dish.dishUp)] : dish.steps;
+}
+
 function toBlocks(dish: Dish): Block[] {
   const blocks: Block[] = [];
-  for (const step of dish.steps) {
+  for (const step of allSteps(dish)) {
     const last = blocks[blocks.length - 1];
     if (last && step.noGap) {
       last.steps.push(step);
@@ -124,12 +137,17 @@ function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitch
  * Schedules backwards from serving time (minute 0). Each round books whichever
  * remaining block can finish latest, longest dish first on a tie.
  */
-export function buildPlan(dishes: Dish[], kitchen: Kitchen): Plan {
+export function buildPlan(dishes: Dish[], kitchen: Kitchen, toTable = 0): Plan {
   const booked: Task[] = [];
   const warnings: string[] = [];
   const queue = dishes
-    .filter((d) => d.steps.length > 0)
-    .map((dish) => ({ dish, blocks: toBlocks(dish), deadline: 0 }));
+    .filter((d) => allSteps(d).length > 0)
+    .map((dish) => ({ dish, blocks: toBlocks(dish), deadline: -toTable }));
+
+  if (toTable && queue.length) {
+    const step = handsOnStep('to-table', 'Get it to the table', toTable);
+    booked.push({ step, dishId: 'to-table', dishName: 'Dinner', start: -toTable, end: 0 });
+  }
 
   while (queue.some((q) => q.blocks.length > 0)) {
     let best: { item: (typeof queue)[number]; tasks: Task[]; remaining: number } | null = null;
@@ -157,8 +175,13 @@ export function buildPlan(dishes: Dish[], kitchen: Kitchen): Plan {
     if (dish.steps.some((s) => s.applianceId && !kitchen.some((a) => a.id === s.applianceId && a.type === s.appliance))) {
       warnings.push(`${dish.name}: the appliance chosen for it isn't in your kitchen any more, so another may be used.`);
     }
-    const ends = booked.filter((t) => t.dishId === dish.id).map((t) => t.end);
-    const early = ends.length ? -Math.max(...ends) : 0;
+    // Food can't all be dished up at once, so compare when it's cooked with when its own turn comes.
+    const own = booked.filter((t) => t.dishId === dish.id);
+    const dishing = own.find((t) => t.step.id === `${dish.id}:dishup`);
+    const cooked = own.filter((t) => t !== dishing).map((t) => t.end);
+    const dishingTotal = dishes.reduce((sum, d) => sum + (d.dishUp ?? 0), 0);
+    const due = dishing ? dishing.start : -toTable - dishingTotal;
+    const early = cooked.length ? due - Math.max(...cooked) : 0;
     if (early > EARLY_WARNING_MINUTES) {
       warnings.push(`${dish.name} will be ready ${early} min early because the kitchen is busy. Plan to keep it warm.`);
     }

@@ -36,7 +36,10 @@ export function App() {
   const [themeId, setThemeId] = useStored<string>('dinner-bell:theme', () => 'oat');
   useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
   const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen' | 'settings'>('menu');
-  const plan = useMemo(() => buildPlan(menu.dishes, kitchen), [menu.dishes, kitchen]);
+  const plan = useMemo(
+    () => buildPlan(menu.dishes, kitchen, menu.toTable),
+    [menu.dishes, menu.toTable, kitchen],
+  );
 
   return (
     <main>

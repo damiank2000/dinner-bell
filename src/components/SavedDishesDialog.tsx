@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { allSteps } from '../lib/schedule';
 import type { Dish } from '../types';
 
 interface Props {
@@ -26,7 +27,7 @@ export function SavedDishesDialog({ saved, onAdd, onDelete, onClose }: Props) {
         <div key={dish.id} className="appliance saved">
           <div>
             <strong>{dish.name}</strong>
-            <small>{dish.steps.reduce((sum, s) => sum + s.minutes, 0)} min</small>
+            <small>{allSteps(dish).reduce((sum, s) => sum + s.minutes, 0)} min</small>
           </div>
           <div className="row">
             <button

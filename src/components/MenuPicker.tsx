@@ -3,6 +3,7 @@ import { clock, day } from '../lib/format';
 import { newId, type Library, type SavedMenu } from '../lib/menus';
 import { Modal } from './Modal';
 import { NewMenuDialog } from './NewMenuDialog';
+import { NumberInput } from './NumberInput';
 
 const icon = {
   viewBox: '0 0 24 24',
@@ -31,10 +32,10 @@ const OpenIcon = () => (
 export function MenuPicker({ library, onChange }: { library: Library; onChange: (l: Library) => void }) {
   const selected = library.menus.find((m) => m.id === library.current) ?? library.menus[0];
   const [dialog, setDialog] = useState<'edit' | 'open' | 'new' | null>(null);
-  const [draft, setDraft] = useState({ name: '', serveAt: '' });
+  const [draft, setDraft] = useState({ name: '', serveAt: '', toTable: 0 });
   const serveAt = new Date(selected.menu.serveAt).getTime();
   const edit = () => {
-    setDraft({ name: selected.name, serveAt: selected.menu.serveAt });
+    setDraft({ name: selected.name, serveAt: selected.menu.serveAt, toTable: selected.menu.toTable ?? 0 });
     setDialog('edit');
   };
   const close = () => setDialog(null);
@@ -42,15 +43,15 @@ export function MenuPicker({ library, onChange }: { library: Library; onChange: 
   const closeIf = (which: typeof dialog) => () => setDialog((d) => (d === which ? null : d));
 
   const save = () => {
-    const changed = { ...selected, name: draft.name.trim(), menu: { ...selected.menu, serveAt: draft.serveAt } };
+    const changed = { ...selected, name: draft.name.trim(), menu: { ...selected.menu, serveAt: draft.serveAt, toTable: draft.toTable } };
     const menus = library.menus.map((m) => (m === selected ? changed : m));
     onChange({ ...library, menus });
     close();
   };
 
-  const add = (name: string, serveAt: string) => {
+  const add = (name: string, serveAt: string, toTable: number) => {
     const id = newId();
-    const menu = { serveAt, dishes: [] };
+    const menu = { serveAt, toTable, dishes: [] };
     onChange({ current: id, menus: [...library.menus, { id, name, menu }] });
     close();
   };
@@ -101,6 +102,10 @@ export function MenuPicker({ library, onChange }: { library: Library; onChange: 
                 value={draft.serveAt}
                 onChange={(e) => setDraft({ ...draft, serveAt: e.target.value })}
               />
+            </label>
+            <label className="field">
+              Minutes to get it all to the table
+              <NumberInput value={draft.toTable} min={0} max={60} onChange={(toTable) => setDraft((d) => ({ ...d, toTable }))} />
             </label>
             <button className="primary" type="submit">
               Save
