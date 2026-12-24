@@ -58,6 +58,7 @@ const step = shape({
   appliance: oneOf(['none', ...types]),
   temp: optional(whole(1)),
   noGap: optional(flag),
+  first: optional(flag),
   applianceId: optional(text),
   after: optional(list(text)),
 } satisfies Record<keyof Step, Check>);

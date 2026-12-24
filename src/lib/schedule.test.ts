@@ -4,7 +4,7 @@ import { christmasMenu } from './christmas';
 import { buildKitchen } from './kitchen';
 import { buildEvents } from './events';
 import { pieMenu } from './menus';
-import { buildPlan, doneSteps } from './schedule';
+import { buildPlan, doneSteps, prepSteps } from './schedule';
 import { delayAll, extendTask, MINUTE, startSession } from './session';
 
 const { dishes } = christmasMenu();
@@ -210,5 +210,26 @@ describe('doing all prep first', () => {
     const cooking = (p: typeof plan) =>
       p.tasks.filter((t) => t.step.appliance !== 'none').map((t) => [t.step.id, t.start]);
     expect(cooking(plan)).toEqual(cooking(usual));
+  });
+});
+
+describe('choosing what to prep first', () => {
+  const marked = dishes.map((d) => ({
+    ...d,
+    steps: d.steps.map((s) => (s.name.startsWith('Peel and slice') ? { ...s, first: true } : s)),
+  }));
+
+  it('moves only the chosen job ahead of the cooking', () => {
+    const { tasks } = buildPlan(marked, kitchen);
+    check(tasks, marked, kitchen);
+    const firstCooking = Math.min(...tasks.filter((t) => t.step.appliance !== 'none').map((t) => t.start));
+    const get = (dishId: string, name: string) => tasks.find((t) => t.dishId === dishId && t.step.name.startsWith(name))!;
+    expect(get('carrots', 'Peel').end).toBeLessThanOrEqual(firstCooking);
+    expect(get('potatoes', 'Peel').start).toBeGreaterThan(firstCooking);
+  });
+
+  it('offers only the jobs that open a dish', () => {
+    const yorkshires = dishes.find((d) => d.id === 'yorkshires')!;
+    expect(prepSteps(yorkshires).map((s) => s.name)).toEqual(['Mix the batter']);
   });
 });

@@ -52,6 +52,12 @@ function toBlocks(dish: Dish, done: Set<string>): Block[] {
   return blocks;
 }
 
+/** The steps of a dish that are preparation, so can be chosen to be done before cooking. */
+export const prepSteps = (dish: Dish): Step[] =>
+  toBlocks(dish, new Set())
+    .filter((b) => b.prep)
+    .flatMap((b) => b.steps);
+
 const overlaps = (a: Task, start: number, end: number) => a.start < end && start < a.end;
 
 /** Highest number of tasks running at once within [start, end). */
@@ -188,7 +194,7 @@ export function buildPlan(
   const latestEnd = (block: Block, deadline: number): number | null => {
     const unscheduled = new Set(queue.flatMap((q) => q.blocks.flatMap((b) => b.steps.map((s) => s.id))));
     let limit = deadline;
-    if (prepFirst && block.prep) {
+    if (block.prep && (prepFirst || block.steps.some((s) => s.first))) {
       // Wait until all the cooking is placed, then finish before the first of it starts.
       const usesAppliance = (s: Step) => s.appliance !== 'none';
       if (queue.some((q) => q.blocks.some((b) => b.steps.some(usesAppliance)))) return null;

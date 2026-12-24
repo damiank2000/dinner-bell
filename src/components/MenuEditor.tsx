@@ -3,7 +3,7 @@ import { christmasMenu } from '../lib/christmas';
 import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
 import { copyDish, findSaved, saveDish } from '../lib/savedDishes';
-import { allSteps } from '../lib/schedule';
+import { allSteps, prepSteps } from '../lib/schedule';
 import { stepChoices, type StepChoice } from '../lib/links';
 import type { Dish, Kitchen, Menu, Method, Step } from '../types';
 import { NewDishDialog } from './NewDishDialog';
@@ -173,6 +173,12 @@ function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: 
                     </label>
                   )}
                 </div>
+                {prepSteps(dish).includes(step) && (
+                  <label className="check">
+                    <input type="checkbox" checked={!!step.first} onChange={(e) => set({ first: e.target.checked })} />
+                    Do this before cooking starts
+                  </label>
+                )}
                 <label className="check">
                   <input type="checkbox" checked={step.handsOn} onChange={(e) => set({ handsOn: e.target.checked })} />
                   Hands-on (keeps me busy)

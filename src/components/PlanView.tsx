@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { buildEvents } from '../lib/events';
 import { clock, day } from '../lib/format';
-import { allSteps, doneSteps, type Plan } from '../lib/schedule';
+import { allSteps, doneSteps, prepSteps, type Plan } from '../lib/schedule';
 import { MINUTE } from '../lib/session';
 import type { Kitchen, Menu } from '../types';
 import { Timeline } from './Timeline';
@@ -25,6 +25,43 @@ export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) 
     const ids = ticked ? [...done, id] : [...done].filter((d) => d !== id);
     onMenuChange({ ...menu, done: { serveAt: menu.serveAt, ids } });
   };
+  const setFirst = (stepId: string, first: boolean) =>
+    onMenuChange({
+      ...menu,
+      dishes: menu.dishes.map((d) => ({ ...d, steps: d.steps.map((s) => (s.id === stepId ? { ...s, first } : s)) })),
+    });
+  const prep = menu.dishes.flatMap((d) => prepSteps(d).map((step) => ({ step, dish: d.name })));
+  const chosen = prep.filter((p) => p.step.first).length;
+  const chooser = prep.length > 0 && (
+    <details className="card">
+      <summary>
+        Choose what to prep first <small>{menu.prepFirst ? 'All' : chosen || ''}</small>
+      </summary>
+      <p className="note">
+        Ticked jobs are done before cooking starts. The rest are done just before they're needed, while other things
+        cook.
+      </p>
+      <label className="check">
+        <input
+          type="checkbox"
+          checked={!!menu.prepFirst}
+          onChange={(e) => onMenuChange({ ...menu, prepFirst: e.target.checked })}
+        />
+        <strong>Do all prep first</strong>
+      </label>
+      {prep.map(({ step, dish }) => (
+        <label key={step.id} className="check">
+          <input
+            type="checkbox"
+            disabled={menu.prepFirst}
+            checked={menu.prepFirst || !!step.first}
+            onChange={(e) => setFirst(step.id, e.target.checked)}
+          />
+          {dish}: {step.name}
+        </label>
+      ))}
+    </details>
+  );
   const checklist = (
     <details className="card">
       <summary>
@@ -77,14 +114,6 @@ export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) 
         <p>
           Serving at {clock(serveAt)}, {day(serveAt)}
         </p>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={!!menu.prepFirst}
-            onChange={(e) => onMenuChange({ ...menu, prepFirst: e.target.checked })}
-          />
-          Do all prep first
-        </label>
         {ovens.map(({ id, name }) => (
           <label key={id} className="check">
             <input
@@ -117,6 +146,7 @@ export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) 
         )}
       </div>
 
+      {chooser}
       {checklist}
 
       <div className="row">
