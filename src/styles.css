@@ -109,6 +109,11 @@ button.tick { align-self: center; flex-shrink: 0; min-width: 2.75rem; margin: 0;
 .gantt-name small { font-weight: 400; }
 /* A faint strip for each shelf or burner, so spare room shows. */
 .gantt-track.lane::before { content: ''; position: absolute; inset: 0 0 .35rem; background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: 4px; }
-.dish { position: relative; }
-.dish > button.icon { position: absolute; top: .45rem; right: .5rem; z-index: 1; }
-.dish > details > summary { padding-right: 3rem; }
+.renamable { position: relative; }
+.renamable > button.icon { position: absolute; z-index: 1; }
+.renamable > details > summary { padding-right: 3rem; }
+.dish > button.icon { top: .45rem; right: .5rem; }
+.step { border: 1px solid var(--line); border-radius: .6rem; margin: .5rem 0; }
+.step > button.icon { top: .25rem; right: .25rem; }
+.step > details { padding: .6rem; }
+.step > details > summary { min-height: 2rem; font-weight: 600; padding-top: .25rem; }
