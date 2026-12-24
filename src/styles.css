@@ -75,7 +75,7 @@ button[aria-pressed=true]:not(.gantt-bar) { background: var(--accent); color: va
 .gantt-grid, .gantt-now { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
 .gantt-now { width: 2px; background: var(--text); z-index: 2; pointer-events: none; }
 .gantt-name { position: sticky; left: 0; width: max-content; font-size: .8rem; font-weight: 600; padding-top: .35rem; }
-.gantt-row:first-of-type .gantt-track { border-bottom: 1px solid var(--line); padding-bottom: .25rem; box-sizing: content-box; }
+.gantt-row.hands .gantt-track { border-bottom: 1px solid var(--line); padding-bottom: .25rem; box-sizing: content-box; }
 .gantt-track { position: relative; height: 2.1rem; }
 .gantt-bar { position: absolute; top: 0; height: 1.75rem; min-height: 0; margin: 0; padding: 0 .25rem; border: 0; border-radius: 4px; box-shadow: inset -2px 0 0 var(--card); overflow: hidden; white-space: nowrap; text-align: left; font-size: .75rem; color: #111; }
 .gantt-bar.none, .gantt-key.none { background: var(--line); color: var(--text); }
@@ -106,3 +106,6 @@ button.icon { display: grid; place-items: center; width: 2.75rem; padding: 0; fl
 .timeline li > div { flex: 1; min-width: 0; }
 button.tick { align-self: center; flex-shrink: 0; min-width: 2.75rem; margin: 0; }
 .ticked { text-decoration: line-through; color: var(--muted); }
+.gantt-name small { font-weight: 400; }
+/* A faint strip for each shelf or burner, so spare room shows. */
+.gantt-track.lane::before { content: ''; position: absolute; inset: 0 0 .35rem; background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: 4px; }

@@ -3,6 +3,7 @@ import type { KitchenEvent } from '../lib/events';
 import { clock } from '../lib/format';
 import { APPLIANCE_TYPES, placeLabel } from '../lib/kitchen';
 import { MINUTE } from '../lib/session';
+import { applianceUsage, usageSummary } from '../lib/usage';
 import type { Kitchen, Task } from '../types';
 
 interface Props {
@@ -12,12 +13,14 @@ interface Props {
   serveAt: number;
   kitchen: Kitchen;
   now?: number;
+  /** What each row shows: a dish, or a piece of equipment. */
+  by?: 'dish' | 'appliance';
 }
 
 /** Zoomed-in width of one minute, in pixels. */
 const ZOOM_PX = 7;
 
-export function Timeline({ tasks, events, serveAt, kitchen, now }: Props) {
+export function Timeline({ tasks, events, serveAt, kitchen, now, by = 'dish' }: Props) {
   const [zoomed, setZoomed] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -35,13 +38,27 @@ export function Timeline({ tasks, events, serveAt, kitchen, now }: Props) {
   for (let t = Math.ceil((from - offset) / step) * step + offset; t <= to; t += step) ticks.push(t);
 
   const dishes = [...new Set(tasks.map((t) => t.dishId))];
-  const rows = [
-    { id: 'hands', name: 'You (hands-on)', tasks: tasks.filter((t) => t.step.handsOn) },
-    ...dishes.map((id) => {
-      const own = tasks.filter((t) => t.dishId === id);
-      return { id, name: own[0].dishName, tasks: own };
-    }),
-  ];
+  interface Row {
+    id: string;
+    name: string;
+    note?: string;
+    lanes: Task[][];
+  }
+  const rows: Row[] =
+    by === 'appliance'
+      ? applianceUsage(tasks, kitchen).map((usage) => ({
+          id: usage.appliance.id,
+          name: usage.appliance.name,
+          note: usageSummary(usage),
+          lanes: usage.lanes,
+        }))
+      : [
+          { id: 'hands', name: 'You (hands-on)', lanes: [tasks.filter((t) => t.step.handsOn)] },
+          ...dishes.map((id) => {
+            const own = tasks.filter((t) => t.dishId === id);
+            return { id, name: own[0].dishName, lanes: [own] };
+          }),
+        ];
   const used = [...new Set(tasks.map((t) => t.step.appliance))];
   const chosen = tasks.find((t) => t.step.id === selected);
   const showNow = now !== undefined && now >= from && now <= to;
@@ -81,31 +98,39 @@ export function Timeline({ tasks, events, serveAt, kitchen, now }: Props) {
             {showNow && <i className="gantt-now" style={{ left: at(now) }} title="Now" />}
 
             {rows.map((row) => (
-              <div key={row.id} className="gantt-row">
-                <div className="gantt-name">{row.name}</div>
-                <div className="gantt-track">
-                  {row.tasks.map((t) => {
-                    const heat = row.id !== 'hands' && events.find((e) => e.id === `${t.step.id}:heat`);
-                    const label = `${t.dishName}: ${t.step.name}, ${clock(t.start)} to ${clock(t.end)}`;
-                    return (
-                      <span key={t.step.id}>
-                        {heat && heat.at < t.start && (
-                          <i className="gantt-heat" style={{ left: at(heat.at), width: wide(t.start - heat.at) }} />
-                        )}
-                        <button
-                          className={`gantt-bar ${t.step.appliance}`}
-                          style={{ left: at(t.start), width: wide(t.end - t.start) }}
-                          aria-label={label}
-                          aria-pressed={selected === t.step.id}
-                          title={label}
-                          onClick={() => setSelected(t.step.id)}
-                        >
-                          {zoomed && t.step.name}
-                        </button>
-                      </span>
-                    );
-                  })}
+              <div key={row.id} className={row.id === 'hands' ? 'gantt-row hands' : 'gantt-row'}>
+                <div className="gantt-name">
+                  {row.name}
+                  {row.note && <small>{row.note}</small>}
                 </div>
+                {row.lanes.map((lane, i) => (
+                  <div key={i} className={by === 'appliance' ? 'gantt-track lane' : 'gantt-track'}>
+                    {lane.map((t) => {
+                      const heat = row.id !== 'hands' && events.find((e) => e.id === `${t.step.id}:heat`);
+                      const label = `${t.dishName}: ${t.step.name}, ${clock(t.start)} to ${clock(t.end)}`;
+                      // On an appliance, which dish it is matters most; show it where there's room.
+                      const roomy = zoomed || t.end - t.start > span * 0.12;
+                      const text = by === 'appliance' ? roomy && t.dishName : zoomed && t.step.name;
+                      return (
+                        <span key={t.step.id}>
+                          {heat && heat.at < t.start && (
+                            <i className="gantt-heat" style={{ left: at(heat.at), width: wide(t.start - heat.at) }} />
+                          )}
+                          <button
+                            className={`gantt-bar ${t.step.appliance}`}
+                            style={{ left: at(t.start), width: wide(t.end - t.start) }}
+                            aria-label={label}
+                            aria-pressed={selected === t.step.id}
+                            title={label}
+                            onClick={() => setSelected(t.step.id)}
+                          >
+                            {text}
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             ))}
           </div>
@@ -128,7 +153,7 @@ export function Timeline({ tasks, events, serveAt, kitchen, now }: Props) {
       </p>
 
       <ul className="gantt-legend">
-        {used.map((type) => (
+        {used.filter((type) => by === 'dish' || type !== 'none').map((type) => (
           <li key={type}>
             <i className={`gantt-key ${type}`} />
             {type === 'none' ? 'Worktop' : APPLIANCE_TYPES[type].label}

@@ -16,7 +16,7 @@ interface Props {
 
 export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) {
   const [hot, setHot] = useState<string[]>([]);
-  const [asList, setAsList] = useState(false);
+  const [view, setView] = useState<'timeline' | 'appliances' | 'list'>('timeline');
   const serveAt = new Date(menu.serveAt).getTime();
   const tasks = plan.tasks.map((t) => ({ ...t, start: serveAt + t.start * MINUTE, end: serveAt + t.end * MINUTE }));
   const events = buildEvents(tasks, serveAt, kitchen, MINUTE, hot);
@@ -120,17 +120,24 @@ export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) 
       {checklist}
 
       <div className="row">
-        <button aria-pressed={!asList} onClick={() => setAsList(false)}>
-          Timeline
-        </button>
-        <button aria-pressed={asList} onClick={() => setAsList(true)}>
-          List
-        </button>
+        {(['timeline', 'appliances', 'list'] as const).map((v) => (
+          <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
+            {{ timeline: 'Timeline', appliances: 'Appliances', list: 'List' }[v]}
+          </button>
+        ))}
       </div>
 
-      {!asList && <Timeline tasks={tasks} events={events} serveAt={serveAt} kitchen={kitchen} />}
+      {view !== 'list' && (
+        <Timeline
+          tasks={tasks}
+          events={events}
+          serveAt={serveAt}
+          kitchen={kitchen}
+          by={view === 'appliances' ? 'appliance' : 'dish'}
+        />
+      )}
 
-      {asList && (
+      {view === 'list' && (
         <ol className="timeline">
           {events.map((e) => (
             <li key={e.id} className={e.kind}>
