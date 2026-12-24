@@ -153,12 +153,49 @@ export function buildPlan(dishes: Dish[], kitchen: Kitchen, toTable = 0, done: S
     booked.push({ step, dishId: 'to-table', dishName: 'Dinner', start: -toTable, end: 0 });
   }
 
+  // For each step, the steps of other dishes that are waiting for it.
+  const waiting = new Map<string, string[]>();
+  for (const { dish, blocks } of queue) {
+    for (const step of blocks.flatMap((b) => b.steps)) {
+      for (const id of step.after ?? []) {
+        if (!allSteps(dish).some((s) => s.id === id)) waiting.set(id, [...(waiting.get(id) ?? []), step.id]);
+      }
+    }
+  }
+
+  /**
+   * The latest a block can end so that whatever waits for it can still start, or null if
+   * something waiting for it hasn't been scheduled yet.
+   */
+  const latestEnd = (block: Block, deadline: number): number | null => {
+    const unscheduled = new Set(queue.flatMap((q) => q.blocks.flatMap((b) => b.steps.map((s) => s.id))));
+    let limit = deadline;
+    let after = block.minutes;
+    for (const step of block.steps) {
+      after -= step.minutes;
+      for (const id of waiting.get(step.id) ?? []) {
+        if (unscheduled.has(id)) return null;
+        const start = booked.find((t) => t.step.id === id)?.start;
+        if (start !== undefined) limit = Math.min(limit, start + after);
+      }
+    }
+    return limit;
+  };
+
   while (queue.some((q) => q.blocks.length > 0)) {
+    // Dishes that wait on each other would never get a turn, so give up on the links.
+    if (queue.every((q) => !q.blocks.length || latestEnd(q.blocks[q.blocks.length - 1], q.deadline) === null)) {
+      const stuck = queue.filter((q) => q.blocks.length).map((q) => q.dish.name);
+      warnings.push(`${stuck.join(' and ')} are waiting on each other, so the “waits for” links were ignored.`);
+      waiting.clear();
+    }
     let best: { item: (typeof queue)[number]; tasks: Task[]; remaining: number } | null = null;
     for (const item of queue) {
       const block = item.blocks[item.blocks.length - 1];
       if (!block) continue;
-      const tasks = place(booked, item.dish, block, item.deadline, kitchen);
+      const deadline = latestEnd(block, item.deadline);
+      if (deadline === null) continue;
+      const tasks = place(booked, item.dish, block, deadline, kitchen);
       if (!tasks) {
         warnings.push(`${item.dish.name} can't be fitted in. Check Your kitchen has the equipment it needs.`);
         item.blocks = [];
@@ -187,7 +224,7 @@ export function buildPlan(dishes: Dish[], kitchen: Kitchen, toTable = 0, done: S
     const due = dishing ? dishing.start : -toTable - dishingTotal;
     const early = cooked.length ? due - Math.max(...cooked) : 0;
     if (early > EARLY_WARNING_MINUTES) {
-      warnings.push(`${dish.name} will be ready ${early} min early because the kitchen is busy. Plan to keep it warm.`);
+      warnings.push(`${dish.name} will be ready ${early} min early to fit everything else in. Plan to keep it warm.`);
     }
   }
 

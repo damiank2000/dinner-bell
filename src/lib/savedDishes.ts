@@ -5,9 +5,12 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 
 export const findSaved = (saved: Dish[], name: string) => saved.find((d) => same(d.name, name));
 
-/** A separate copy with its own ids, so one dish can be in several menus, or in one twice. */
+/**
+ * A separate copy with its own ids, so one dish can be in several menus, or in one twice.
+ * Links to other dishes are dropped, as those dishes may not be there.
+ */
 export function copyDish(dish: Dish): Dish {
-  return { ...dish, id: newId(), steps: dish.steps.map((s) => ({ ...s, id: newId() })) };
+  return { ...dish, id: newId(), steps: dish.steps.map(({ after: _, ...s }) => ({ ...s, id: newId() })) };
 }
 
 /** Saves a dish, replacing any saved under the same name. Kept in name order. */

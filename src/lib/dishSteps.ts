@@ -48,6 +48,8 @@ export interface Stage {
   rest: number;
   /** A particular appliance, or '' for any of the right type. */
   applianceId: string;
+  /** A step of another dish to wait for, or ''. */
+  after: string;
 }
 
 export const newStage = (method: CookMethod): Stage => ({
@@ -56,6 +58,7 @@ export const newStage = (method: CookMethod): Stage => ({
   temp: COOK_METHODS[method].temp ?? 180,
   rest: 0,
   applianceId: '',
+  after: '',
 });
 
 /** Turns the answers from the new dish dialog into the steps the scheduler works with. */
@@ -66,9 +69,10 @@ export function dishSteps(prep: number, stages: Stage[]): Step[] {
 
   if (prep > 0) add('Prepare', prep, { handsOn: true });
 
-  for (const { method, cook, temp, rest, applianceId } of stages) {
+  for (const { method, cook, temp, rest, applianceId, after } of stages) {
     const info = COOK_METHODS[method];
     if (!info.appliance) continue;
+    const first = steps.length;
     const on: Partial<Step> = {
       appliance: info.appliance,
       ...(info.handsOn ? { handsOn: true } : {}),
@@ -89,6 +93,7 @@ export function dishSteps(prep: number, stages: Stage[]): Step[] {
       add(info.label, cook, on);
       if (info.restLabel && rest > 0) add(method === 'roast' ? 'Rest' : 'Stand', rest, { noGap: true });
     }
+    if (after) steps[first].after = [after];
   }
   return steps;
 }

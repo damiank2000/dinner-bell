@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { COOK_METHODS, dishSteps, newStage, HEAT_OIL_MINUTES, TO_THE_BOIL_MINUTES, type CookMethod, type Stage } from '../lib/dishSteps';
 import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
+import type { StepChoice } from '../lib/links';
 import { findSaved } from '../lib/savedDishes';
 import type { Dish, Kitchen, Step } from '../types';
 import { NumberInput } from './NumberInput';
@@ -9,6 +10,8 @@ import { NumberInput } from './NumberInput';
 interface Props {
   kitchen: Kitchen;
   saved: Dish[];
+  /** Steps already in the menu, which a stage can wait for. */
+  others: StepChoice[];
   /** `keep` asks for it to be saved for other menus too. */
   onAdd: (dish: Dish, keep: boolean) => void;
   onCancel: () => void;
@@ -23,7 +26,7 @@ const methodOptions = (includeNone: boolean) =>
       </option>
     ));
 
-export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
+export function NewDishDialog({ kitchen, saved, others, onAdd, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState('');
@@ -143,6 +146,19 @@ export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
                         dish.
                       </p>
                     )}
+                    {others.length > 0 && (
+                      <label className="field">
+                        Can't start until this has finished
+                        <select value={stage.after} onChange={(e) => setStage(i, { after: e.target.value })}>
+                          <option value="">No need to wait</option>
+                          {others.map((o) => (
+                            <option key={o.id} value={o.id}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     {stage.method === 'boil' && (
                       <p className="note">Allows {TO_THE_BOIL_MINUTES} minutes to come to the boil, then draining.</p>
                     )}
@@ -191,6 +207,7 @@ export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
             {steps.map((s) => (
               <li key={s.id}>
                 <strong>{s.name}</strong>
+                {s.after && <small>Waits for {others.find((o) => o.id === s.after![0])?.label}</small>}
                 <small>
                   {[`${s.minutes} min`, s.temp && `${s.temp}°C`, kitchen.find((a) => a.id === s.applianceId)?.name]
                     .filter(Boolean)

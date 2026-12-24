@@ -59,6 +59,7 @@ const step = shape({
   temp: optional(whole(1)),
   noGap: optional(flag),
   applianceId: optional(text),
+  after: optional(list(text)),
 } satisfies Record<keyof Step, Check>);
 
 const dish = shape({ id: text, name: text, steps: list(step), dishUp: optional(whole(0)) });

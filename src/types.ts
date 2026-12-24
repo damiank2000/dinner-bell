@@ -30,6 +30,8 @@ export interface Step {
   temp?: number;
   /** Must start the moment the previous step of this dish ends. */
   noGap?: boolean;
+  /** Steps of other dishes that must finish before this one starts. */
+  after?: string[];
 }
 
 export interface Dish {

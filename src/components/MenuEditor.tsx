@@ -4,6 +4,7 @@ import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
 import { copyDish, findSaved, saveDish } from '../lib/savedDishes';
 import { allSteps } from '../lib/schedule';
+import { stepChoices, type StepChoice } from '../lib/links';
 import type { Dish, Kitchen, Menu, Method, Step } from '../types';
 import { NewDishDialog } from './NewDishDialog';
 import { SavedDishesDialog } from './SavedDishesDialog';
@@ -37,6 +38,7 @@ export function MenuEditor({ menu, kitchen, saved, onChange, onSavedChange }: Pr
           key={dish.id}
           dish={dish}
           kitchen={kitchen}
+          others={stepChoices(menu.dishes.filter((d) => d !== dish))}
           saved={saved}
           onSave={() => {
             if (!findSaved(saved, dish.name) || confirm(`Replace the saved ${dish.name} with this one?`)) {
@@ -65,6 +67,7 @@ export function MenuEditor({ menu, kitchen, saved, onChange, onSavedChange }: Pr
       {adding && (
         <NewDishDialog
           kitchen={kitchen}
+          others={stepChoices(menu.dishes)}
           saved={saved}
           onAdd={(dish, keep) => {
             if (keep) onSavedChange(saveDish(saved, dish));
@@ -87,13 +90,15 @@ export function MenuEditor({ menu, kitchen, saved, onChange, onSavedChange }: Pr
 interface CardProps {
   dish: Dish;
   kitchen: Kitchen;
+  /** Steps of the other dishes. */
+  others: StepChoice[];
   saved: Dish[];
   onSave: () => void;
   onChange: (d: Dish) => void;
   onRemove: () => void;
 }
 
-function DishCard({ dish, kitchen, saved, onSave, onChange, onRemove }: CardProps) {
+function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: CardProps) {
   const setSteps = (steps: Step[]) => onChange({ ...dish, steps });
   const move = (from: number, to: number) => {
     const steps = [...dish.steps];
@@ -102,7 +107,7 @@ function DishCard({ dish, kitchen, saved, onSave, onChange, onRemove }: CardProp
   };
   const stored = findSaved(saved, dish.name);
   // Ids differ between copies, so compare everything else.
-  const content = (d: Dish) => JSON.stringify([d.dishUp ?? 0, d.steps.map(({ id: _, ...step }) => step)]);
+  const content = (d: Dish) => JSON.stringify([d.dishUp ?? 0, d.steps.map(({ id: _, after: __, ...step }) => step)]);
   const upToDate = !!stored && content(stored) === content(dish);
   const total = allSteps(dish).reduce((sum, s) => sum + s.minutes, 0);
 
@@ -120,6 +125,9 @@ function DishCard({ dish, kitchen, saved, onSave, onChange, onRemove }: CardProp
         const set = (patch: Partial<Step>) => setSteps(dish.steps.map((s) => (s === step ? { ...s, ...patch } : s)));
         const hasTemp = step.appliance === 'oven' || step.appliance === 'airfryer';
         const choices = kitchen.filter((a) => a.type === step.appliance);
+        // Links to steps that have since been removed are left out.
+        const links = others.filter((o) => step.after?.includes(o.id));
+        const unlinked = others.filter((o) => !step.after?.includes(o.id));
         return (
           <fieldset key={step.id}>
             <legend>Step {i + 1}</legend>
@@ -174,6 +182,31 @@ function DishCard({ dish, kitchen, saved, onSave, onChange, onRemove }: CardProp
               <label className="check">
                 <input type="checkbox" checked={!!step.noGap} onChange={(e) => set({ noGap: e.target.checked })} />
                 Must start as soon as step {i} ends
+              </label>
+            )}
+            {links.map((link) => (
+              <div key={link.id} className="appliance">
+                <span>Waits for {link.label}</span>
+                <button
+                  className="quiet"
+                  aria-label={`Stop waiting for ${link.label}`}
+                  onClick={() => set({ after: links.filter((l) => l !== link).map((l) => l.id) })}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            {unlinked.length > 0 && (
+              <label className="field">
+                Can't start until this has finished
+                <select value="" onChange={(e) => set({ after: [...links.map((l) => l.id), e.target.value] })}>
+                  <option value="">{links.length ? 'Add another…' : 'No need to wait'}</option>
+                  {unlinked.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
               </label>
             )}
             <div className="row">
