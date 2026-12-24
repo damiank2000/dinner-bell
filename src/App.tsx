@@ -56,7 +56,15 @@ export function App() {
       {session ? (
         <CookView session={session} onChange={setSession} onStop={() => setSession(null)} />
       ) : tab === 'settings' ? (
-        <SettingsPage />
+        <SettingsPage
+          data={{ library, kitchen, savedDishes, theme: themeId }}
+          onImport={(data) => {
+            setLibrary(data.library);
+            setKitchen(data.kitchen);
+            setSavedDishes(data.savedDishes);
+            setThemeId(data.theme);
+          }}
+        />
       ) : tab === 'kitchen' ? (
         <>
           <KitchenPage kitchen={kitchen} onChange={setKitchen} />
