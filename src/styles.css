@@ -53,3 +53,7 @@ fieldset { border: 1px solid var(--line); border-radius: .6rem; margin: .75rem 0
 .running button { flex-shrink: 0; }
 @keyframes pulse { to { border-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .alarm { animation: none; } }
+dialog { width: min(30rem, calc(100% - 2rem)); border: 1px solid var(--line); border-radius: 1rem; background: var(--card); color: var(--text); padding: 1.25rem; }
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+dialog h2 { margin-top: 0; font-size: 1.25rem; }
+dialog .field { margin-bottom: .9rem; }

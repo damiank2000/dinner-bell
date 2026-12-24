@@ -1,12 +1,18 @@
+import { useState } from 'react';
 import { newId, type Library } from '../lib/menus';
+import { NewMenuDialog } from './NewMenuDialog';
 
 export function MenuPicker({ library, onChange }: { library: Library; onChange: (l: Library) => void }) {
   const selected = library.menus.find((m) => m.id === library.current) ?? library.menus[0];
 
-  const add = () => {
+  const [adding, setAdding] = useState(false);
+
+  const add = (name: string, serveAt: string) => {
     const id = newId();
-    const menu = { ...selected.menu, dishes: [] };
-    onChange({ current: id, menus: [...library.menus, { id, name: 'New menu', menu }] });
+    // The kitchen carries over from the menu being viewed.
+    const menu = { serveAt, kitchen: selected.menu.kitchen, dishes: [] };
+    onChange({ current: id, menus: [...library.menus, { id, name, menu }] });
+    setAdding(false);
   };
 
   const remove = () => {
@@ -40,11 +46,12 @@ export function MenuPicker({ library, onChange }: { library: Library; onChange: 
         />
       </label>
       <div className="row">
-        <button onClick={add}>+ New menu</button>
+        <button onClick={() => setAdding(true)}>+ New menu</button>
         <button className="quiet" disabled={library.menus.length < 2} onClick={remove}>
           Delete menu
         </button>
       </div>
+      {adding && <NewMenuDialog onCreate={add} onCancel={() => setAdding(false)} />}
     </div>
   );
 }

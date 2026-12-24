@@ -14,12 +14,16 @@ export interface Library {
 
 export const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-/** The next quarter hour at least two hours from now, in datetime-local form. */
-function soon(now: Date): string {
-  const quarter = 15 * 60_000;
-  const d = new Date(Math.ceil((now.getTime() + 8 * quarter) / quarter) * quarter);
+/** A date in the form <input type="datetime-local"> uses. */
+export function localDateTime(d: Date): string {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
+}
+
+/** The next quarter hour at least two hours from now. */
+export function soon(now: Date): string {
+  const quarter = 15 * 60_000;
+  return localDateTime(new Date(Math.ceil((now.getTime() + 8 * quarter) / quarter) * quarter));
 }
 
 const step = (id: string, name: string, minutes: number, extra: Partial<Step> = {}): Step => ({
