@@ -19,6 +19,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // Include the font, so it's there offline.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       includeAssets: ['icon.svg', 'icon-180.png'],
       manifest: {
         name: 'Dinner Bell',

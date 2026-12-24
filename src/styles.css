@@ -3,7 +3,8 @@
   --bg: #f4ebdc; --card: #fcf8f0; --text: #3d3227; --muted: #6d5f4e; --line: #e4d5bc;
   --accent: #e3c599; --on-accent: #3a2a14; --strong: #8a5a2b; --ok: #2b6b41; --warn: #8a4b08; --alarm: #fadfc8;
   color-scheme: light;
-  font-family: system-ui, sans-serif;
+  font-family: Lora, Georgia, serif;
+  font-variant-numeric: lining-nums;
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.4; }
@@ -35,7 +36,7 @@ fieldset { border: 1px solid var(--line); border-radius: .6rem; margin: .75rem 0
 .note { color: var(--muted); font-size: .9rem; }
 .warn { color: var(--warn); font-weight: 600; }
 .ok { color: var(--ok); }
-.big { font-size: 2.2rem; font-weight: 800; margin: 0; font-variant-numeric: tabular-nums; }
+.big { font-size: 2.2rem; font-weight: 700; margin: 0; font-variant-numeric: tabular-nums; }
 .status { text-align: center; }
 .status p { margin-bottom: .25rem; }
 .timeline { list-style: none; padding: 0; }
