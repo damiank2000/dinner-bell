@@ -190,3 +190,25 @@ describe('using a second oven', () => {
     expect(get('Sear').applianceId).toBe(get('Roast').applianceId);
   });
 });
+
+describe('doing all prep first', () => {
+  const plan = buildPlan(dishes, kitchen, 0, new Set(), true);
+  const usual = buildPlan(dishes, kitchen);
+  const prep = ['Take out', 'Peel', 'Mix', 'Trim'];
+  const isPrep = (t: Task) => prep.some((p) => t.step.name.startsWith(p));
+
+  it('finishes the chopping and mixing before anything is cooked', () => {
+    expect(plan.warnings).toEqual(usual.warnings);
+    check(plan.tasks, dishes, kitchen);
+    const firstCooking = Math.min(...plan.tasks.filter((t) => t.step.appliance !== 'none').map((t) => t.start));
+    const prepTasks = plan.tasks.filter(isPrep);
+    expect(prepTasks).toHaveLength(6);
+    for (const t of prepTasks) expect(t.end).toBeLessThanOrEqual(firstCooking);
+  });
+
+  it('leaves the cooking where it was', () => {
+    const cooking = (p: typeof plan) =>
+      p.tasks.filter((t) => t.step.appliance !== 'none').map((t) => [t.step.id, t.start]);
+    expect(cooking(plan)).toEqual(cooking(usual));
+  });
+});

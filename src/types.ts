@@ -48,6 +48,8 @@ export interface Menu {
   dishes: Dish[];
   /** Minutes to get everything to the table, after the last dish is dished up. */
   toTable?: number;
+  /** Get the chopping and mixing done before anything is cooked. */
+  prepFirst?: boolean;
   /** Steps done ahead of time, for the meal served at `serveAt` only. */
   done?: { serveAt: string; ids: string[] };
 }

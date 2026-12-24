@@ -9,6 +9,8 @@ export interface Plan {
 interface Block {
   steps: Step[];
   minutes: number;
+  /** Hands-on work that opens a dish, so it could be done at any time beforehand. */
+  prep?: boolean;
 }
 
 const SEARCH_LIMIT = 36 * 60;
@@ -42,6 +44,11 @@ function toBlocks(dish: Dish, done: Set<string>): Block[] {
       blocks.push({ steps: [step], minutes: step.minutes });
     }
   }
+  // A dish with nothing but preparation, such as a salad, is left to be made at the end.
+  const firstOther = blocks.findIndex(({ steps }) =>
+    steps.some((s) => !s.handsOn || s.appliance !== 'none' || s.after?.length),
+  );
+  for (let i = 0; i < firstOther; i++) blocks[i].prep = true;
   return blocks;
 }
 
@@ -146,7 +153,13 @@ function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitch
  * Schedules backwards from serving time (minute 0). Each round books whichever
  * remaining block can finish latest, longest dish first on a tie.
  */
-export function buildPlan(dishes: Dish[], kitchen: Kitchen, toTable = 0, done: Set<string> = new Set()): Plan {
+export function buildPlan(
+  dishes: Dish[],
+  kitchen: Kitchen,
+  toTable = 0,
+  done: Set<string> = new Set(),
+  prepFirst = false,
+): Plan {
   const booked: Task[] = [];
   const warnings: string[] = [];
   const queue = dishes
@@ -175,6 +188,12 @@ export function buildPlan(dishes: Dish[], kitchen: Kitchen, toTable = 0, done: S
   const latestEnd = (block: Block, deadline: number): number | null => {
     const unscheduled = new Set(queue.flatMap((q) => q.blocks.flatMap((b) => b.steps.map((s) => s.id))));
     let limit = deadline;
+    if (prepFirst && block.prep) {
+      // Wait until all the cooking is placed, then finish before the first of it starts.
+      const usesAppliance = (s: Step) => s.appliance !== 'none';
+      if (queue.some((q) => q.blocks.some((b) => b.steps.some(usesAppliance)))) return null;
+      limit = Math.min(limit, ...booked.filter((t) => usesAppliance(t.step)).map((t) => t.start));
+    }
     let after = block.minutes;
     for (const step of block.steps) {
       after -= step.minutes;

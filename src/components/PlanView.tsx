@@ -77,6 +77,14 @@ export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) 
         <p>
           Serving at {clock(serveAt)}, {day(serveAt)}
         </p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!menu.prepFirst}
+            onChange={(e) => onMenuChange({ ...menu, prepFirst: e.target.checked })}
+          />
+          Do all prep first
+        </label>
         {ovens.map(({ id, name }) => (
           <label key={id} className="check">
             <input

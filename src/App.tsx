@@ -37,7 +37,7 @@ export function App() {
   useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
   const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen' | 'settings'>('menu');
   const plan = useMemo(
-    () => buildPlan(menu.dishes, kitchen, menu.toTable, doneSteps(menu)),
+    () => buildPlan(menu.dishes, kitchen, menu.toTable, doneSteps(menu), menu.prepFirst),
     [menu, kitchen],
   );
 
