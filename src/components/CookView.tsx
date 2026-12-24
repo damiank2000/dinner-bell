@@ -30,7 +30,8 @@ export function CookView({ session, onChange, onStop }: Props) {
   const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE, session.hot);
   const acked = new Set(session.acked);
   const due = events.filter((e) => e.at <= now && !acked.has(e.id));
-  const upcoming = events.filter((e) => e.at > now).slice(0, 5);
+  const upcoming = events.filter((e) => e.at > now && !acked.has(e.id)).slice(0, 5);
+  const ticked = events.filter((e) => acked.has(e.id));
   const running = session.tasks.filter((t) => t.start <= now && now < t.end);
   const finished = events.every((e) => acked.has(e.id));
 
@@ -44,6 +45,7 @@ export function CookView({ session, onChange, onStop }: Props) {
   }, [dueKey]);
 
   const ack = (id: string) => onChange({ ...session, acked: [...session.acked, id] });
+  const undo = (id: string) => onChange({ ...session, acked: session.acked.filter((a) => a !== id) });
 
   return (
     <>
@@ -100,10 +102,36 @@ export function CookView({ session, onChange, onStop }: Props) {
                   <strong>{e.title}</strong>
                   <small>{e.detail}</small>
                 </div>
+                {e.kind !== 'serve' && (
+                  <button className="tick" aria-label={`Already done: ${e.title}`} onClick={() => ack(e.id)}>
+                    ✓
+                  </button>
+                )}
               </li>
             ))}
           </ol>
         </section>
+      )}
+
+      {ticked.length > 0 && (
+        <details className="card">
+          <summary>
+            Ticked off <small>{ticked.length}</small>
+          </summary>
+          <ul className="timeline">
+            {ticked.map((e) => (
+              <li key={e.id}>
+                <time>{clock(e.at)}</time>
+                <div>
+                  <span className="ticked">{e.title}</span>
+                </div>
+                <button className="quiet tick" aria-label={`Undo: ${e.title}`} onClick={() => undo(e.id)}>
+                  Undo
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {running.length > 0 && (

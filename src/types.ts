@@ -46,6 +46,8 @@ export interface Menu {
   dishes: Dish[];
   /** Minutes to get everything to the table, after the last dish is dished up. */
   toTable?: number;
+  /** Steps done ahead of time, for the meal served at `serveAt` only. */
+  done?: { serveAt: string; ids: string[] };
 }
 
 export interface Task {

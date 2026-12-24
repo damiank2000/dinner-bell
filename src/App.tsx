@@ -9,7 +9,7 @@ import { ThemePicker } from './components/ThemePicker';
 import { unlockAudio } from './lib/device';
 import { buildKitchen, type OldKitchen } from './lib/kitchen';
 import { initialLibrary, type Library } from './lib/menus';
-import { buildPlan } from './lib/schedule';
+import { buildPlan, doneSteps } from './lib/schedule';
 import { startSession, upgradeSession, type Session } from './lib/session';
 import { readStored, useStored } from './lib/storage';
 import { applyTheme, findTheme } from './lib/themes';
@@ -37,8 +37,8 @@ export function App() {
   useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
   const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen' | 'settings'>('menu');
   const plan = useMemo(
-    () => buildPlan(menu.dishes, kitchen, menu.toTable),
-    [menu.dishes, menu.toTable, kitchen],
+    () => buildPlan(menu.dishes, kitchen, menu.toTable, doneSteps(menu)),
+    [menu, kitchen],
   );
 
   return (
@@ -90,6 +90,7 @@ export function App() {
           key={library.current}
           menu={menu}
           plan={plan}
+          onMenuChange={setMenu}
           kitchen={kitchen}
           onStart={(serveAt, hot) => {
             unlockAudio();

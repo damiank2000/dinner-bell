@@ -4,7 +4,7 @@ import { christmasMenu } from './christmas';
 import { buildKitchen } from './kitchen';
 import { buildEvents } from './events';
 import { pieMenu } from './menus';
-import { buildPlan } from './schedule';
+import { buildPlan, doneSteps } from './schedule';
 import { delayAll, extendTask, MINUTE, startSession } from './session';
 
 const { dishes } = christmasMenu();
@@ -159,5 +159,24 @@ describe('dishing up', () => {
   it('changes nothing when no time is given', () => {
     const plain = christmasMenu().dishes;
     expect(buildPlan(plain.map((d) => ({ ...d, dishUp: 0 })), kitchen, 0).tasks).toEqual(buildPlan(plain, kitchen).tasks);
+  });
+});
+
+describe('steps done ahead', () => {
+  const menu = christmasMenu();
+  const peeled = menu.dishes.flatMap((d) => d.steps).filter((s) => s.name.startsWith('Peel'));
+
+  it('leaves them out of the plan', () => {
+    const done = new Set(peeled.map((s) => s.id));
+    const { tasks, warnings } = buildPlan(menu.dishes, kitchen, 0, done);
+    expect(warnings).toEqual([]);
+    expect(tasks).toHaveLength(menu.dishes.flatMap((d) => d.steps).length - peeled.length);
+    expect(tasks.some((t) => done.has(t.step.id))).toBe(false);
+  });
+
+  it('only counts ticks made for this serving time', () => {
+    const ticked = { ...menu, done: { serveAt: menu.serveAt, ids: [peeled[0].id] } };
+    expect(doneSteps(ticked).size).toBe(1);
+    expect(doneSteps({ ...ticked, serveAt: '2027-12-25T14:00' }).size).toBe(0);
   });
 });

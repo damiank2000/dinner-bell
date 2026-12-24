@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { buildEvents } from '../lib/events';
 import { clock, day } from '../lib/format';
-import type { Plan } from '../lib/schedule';
+import { allSteps, doneSteps, type Plan } from '../lib/schedule';
 import { MINUTE } from '../lib/session';
 import type { Kitchen, Menu } from '../types';
 import { Timeline } from './Timeline';
@@ -9,17 +9,51 @@ import { Timeline } from './Timeline';
 interface Props {
   menu: Menu;
   plan: Plan;
+  onMenuChange: (menu: Menu) => void;
   kitchen: Kitchen;
   onStart: (serveAt: number, hot: string[]) => void;
 }
 
-export function PlanView({ menu, plan, kitchen, onStart }: Props) {
+export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) {
   const [hot, setHot] = useState<string[]>([]);
   const [asList, setAsList] = useState(false);
   const serveAt = new Date(menu.serveAt).getTime();
   const tasks = plan.tasks.map((t) => ({ ...t, start: serveAt + t.start * MINUTE, end: serveAt + t.end * MINUTE }));
   const events = buildEvents(tasks, serveAt, kitchen, MINUTE, hot);
-  if (!tasks.length) return <p className="card">Add a dish with at least one step to see the plan.</p>;
+  const done = doneSteps(menu);
+  const tick = (id: string, ticked: boolean) => {
+    const ids = ticked ? [...done, id] : [...done].filter((d) => d !== id);
+    onMenuChange({ ...menu, done: { serveAt: menu.serveAt, ids } });
+  };
+  const checklist = (
+    <details className="card">
+      <summary>
+        Already done something? <small>{done.size ? `${done.size} ticked` : ''}</small>
+      </summary>
+      <p className="note">Ticked steps are left out of this meal's plan.</p>
+      {menu.dishes.map((dish) => (
+        <fieldset key={dish.id}>
+          <legend>{dish.name}</legend>
+          {allSteps(dish).map((s) => (
+            <label key={s.id} className={done.has(s.id) ? 'check ticked' : 'check'}>
+              <input type="checkbox" checked={done.has(s.id)} onChange={(e) => tick(s.id, e.target.checked)} />
+              {s.name}
+            </label>
+          ))}
+        </fieldset>
+      ))}
+    </details>
+  );
+  if (!tasks.length) {
+    return done.size ? (
+      <>
+        <p className="card">Everything is ticked off.</p>
+        {checklist}
+      </>
+    ) : (
+      <p className="card">Add a dish with at least one step to see the plan.</p>
+    );
+  }
 
   const first = events[0].at;
   const firstFood = Math.min(...tasks.map((t) => t.start));
@@ -74,6 +108,8 @@ export function PlanView({ menu, plan, kitchen, onStart }: Props) {
           </button>
         )}
       </div>
+
+      {checklist}
 
       <div className="row">
         <button aria-pressed={!asList} onClick={() => setAsList(false)}>

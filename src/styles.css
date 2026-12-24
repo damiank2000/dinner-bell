@@ -103,3 +103,6 @@ button.icon { display: grid; place-items: center; width: 2.75rem; padding: 0; fl
 .menu-choice { display: flex; gap: .5rem; align-items: center; }
 .menu-choice button:first-child { flex: 1; text-align: left; }
 .menu-choice button[aria-current=true] { border: 2px solid var(--strong); }
+.timeline li > div { flex: 1; min-width: 0; }
+button.tick { align-self: center; flex-shrink: 0; min-width: 2.75rem; margin: 0; }
+.ticked { text-decoration: line-through; color: var(--muted); }

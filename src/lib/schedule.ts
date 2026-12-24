@@ -1,4 +1,4 @@
-import type { Appliance, Dish, Kitchen, Step, Task } from '../types';
+import type { Appliance, Dish, Kitchen, Menu, Step, Task } from '../types';
 
 export interface Plan {
   tasks: Task[];
@@ -27,9 +27,13 @@ export function allSteps(dish: Dish): Step[] {
   return dish.dishUp ? [...dish.steps, handsOnStep(`${dish.id}:dishup`, 'Dish up', dish.dishUp)] : dish.steps;
 }
 
-function toBlocks(dish: Dish): Block[] {
+/** Ticks only count for the meal they were made for, so a reused menu starts clean. */
+export const doneSteps = (menu: Menu): Set<string> =>
+  new Set(menu.done?.serveAt === menu.serveAt ? menu.done.ids : []);
+
+function toBlocks(dish: Dish, done: Set<string>): Block[] {
   const blocks: Block[] = [];
-  for (const step of allSteps(dish)) {
+  for (const step of allSteps(dish).filter((s) => !done.has(s.id))) {
     const last = blocks[blocks.length - 1];
     if (last && step.noGap) {
       last.steps.push(step);
@@ -137,12 +141,12 @@ function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitch
  * Schedules backwards from serving time (minute 0). Each round books whichever
  * remaining block can finish latest, longest dish first on a tie.
  */
-export function buildPlan(dishes: Dish[], kitchen: Kitchen, toTable = 0): Plan {
+export function buildPlan(dishes: Dish[], kitchen: Kitchen, toTable = 0, done: Set<string> = new Set()): Plan {
   const booked: Task[] = [];
   const warnings: string[] = [];
   const queue = dishes
-    .filter((d) => allSteps(d).length > 0)
-    .map((dish) => ({ dish, blocks: toBlocks(dish), deadline: -toTable }));
+    .map((dish) => ({ dish, blocks: toBlocks(dish, done), deadline: -toTable }))
+    .filter((q) => q.blocks.length > 0);
 
   if (toTable && queue.length) {
     const step = handsOnStep('to-table', 'Get it to the table', toTable);
