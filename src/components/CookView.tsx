@@ -6,6 +6,8 @@ import { placeLabel } from '../lib/kitchen';
 import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
 import { Timeline } from './Timeline';
 
+const NEXT_COUNT = 5;
+
 interface Props {
   session: Session;
   onChange: (s: Session) => void;
@@ -16,6 +18,7 @@ export function CookView({ session, onChange, onStop }: Props) {
   const wake = useWakeLock();
   const [now, setNow] = useState(Date.now);
   const [showTimeline, setShowTimeline] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -30,7 +33,8 @@ export function CookView({ session, onChange, onStop }: Props) {
   const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE, session.hot);
   const acked = new Set(session.acked);
   const due = events.filter((e) => e.at <= now && !acked.has(e.id));
-  const upcoming = events.filter((e) => e.at > now && !acked.has(e.id)).slice(0, 5);
+  const remaining = events.filter((e) => e.at > now && !acked.has(e.id));
+  const upcoming = showAll ? remaining : remaining.slice(0, NEXT_COUNT);
   const ticked = events.filter((e) => acked.has(e.id));
   const running = session.tasks.filter((t) => t.start <= now && now < t.end);
   const finished = events.every((e) => acked.has(e.id));
@@ -110,6 +114,11 @@ export function CookView({ session, onChange, onStop }: Props) {
               </li>
             ))}
           </ol>
+          {remaining.length > NEXT_COUNT && (
+            <button aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+              {showAll ? 'Show fewer' : `Show all ${remaining.length}`}
+            </button>
+          )}
         </section>
       )}
 
