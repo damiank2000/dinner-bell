@@ -13,7 +13,7 @@ import { buildPlan } from './lib/schedule';
 import { startSession, upgradeSession, type Session } from './lib/session';
 import { readStored, useStored } from './lib/storage';
 import { applyTheme, findTheme } from './lib/themes';
-import type { Kitchen, Menu } from './types';
+import type { Dish, Kitchen, Menu } from './types';
 
 /** Earlier versions kept the kitchen on each menu; start from the Christmas one. */
 function savedKitchen(): Kitchen {
@@ -32,6 +32,7 @@ export function App() {
     setLibrary({ ...library, menus: library.menus.map((m) => (m.menu === menu ? { ...m, menu: next } : m)) });
   const [session, setSession] = useStored<Session | null>('dinner-bell:session', () => null, upgradeSession);
   const [kitchen, setKitchen] = useStored<Kitchen>('dinner-bell:kitchen', savedKitchen);
+  const [savedDishes, setSavedDishes] = useStored<Dish[]>('dinner-bell:dishes', () => []);
   const [themeId, setThemeId] = useStored<string>('dinner-bell:theme', () => 'oat');
   useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
   const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen' | 'settings'>('menu');
@@ -64,7 +65,14 @@ export function App() {
       ) : tab === 'menu' ? (
         <>
           <MenuPicker library={library} onChange={setLibrary} />
-          <MenuEditor key={library.current} menu={menu} kitchen={kitchen} onChange={setMenu} />
+          <MenuEditor
+            key={library.current}
+            menu={menu}
+            kitchen={kitchen}
+            saved={savedDishes}
+            onChange={setMenu}
+            onSavedChange={setSavedDishes}
+          />
         </>
       ) : (
         <PlanView

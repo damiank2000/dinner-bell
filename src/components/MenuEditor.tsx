@@ -2,8 +2,10 @@ import { useState } from 'react';
 import { christmasMenu } from '../lib/christmas';
 import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
+import { copyDish, findSaved, saveDish } from '../lib/savedDishes';
 import type { Dish, Kitchen, Menu, Method, Step } from '../types';
 import { NewDishDialog } from './NewDishDialog';
+import { SavedDishesDialog } from './SavedDishesDialog';
 import { NumberInput } from './NumberInput';
 
 const METHODS: [Method, string][] = [
@@ -16,11 +18,14 @@ const newStep = (): Step => ({ id: newId(), name: 'New step', minutes: 10, hands
 interface Props {
   menu: Menu;
   kitchen: Kitchen;
+  saved: Dish[];
   onChange: (m: Menu) => void;
+  onSavedChange: (dishes: Dish[]) => void;
 }
 
-export function MenuEditor({ menu, kitchen, onChange }: Props) {
+export function MenuEditor({ menu, kitchen, saved, onChange, onSavedChange }: Props) {
   const [adding, setAdding] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   const setDishes = (dishes: Dish[]) => onChange({ ...menu, dishes });
   const setDish = (dish: Dish) => setDishes(menu.dishes.map((d) => (d.id === dish.id ? dish : d)));
 
@@ -44,6 +49,12 @@ export function MenuEditor({ menu, kitchen, onChange }: Props) {
           key={dish.id}
           dish={dish}
           kitchen={kitchen}
+          saved={saved}
+          onSave={() => {
+            if (!findSaved(saved, dish.name) || confirm(`Replace the saved ${dish.name} with this one?`)) {
+              onSavedChange(saveDish(saved, dish));
+            }
+          }}
           onChange={setDish}
           onRemove={() => {
             if (confirm(`Remove ${dish.name}?`)) setDishes(menu.dishes.filter((d) => d.id !== dish.id));
@@ -54,10 +65,21 @@ export function MenuEditor({ menu, kitchen, onChange }: Props) {
       <button className="primary" onClick={() => setAdding(true)}>
         + Add a dish
       </button>
+      <button onClick={() => setChoosing(true)}>+ Add a saved dish</button>
+      {choosing && (
+        <SavedDishesDialog
+          saved={saved}
+          onAdd={(dish) => setDishes([...menu.dishes, copyDish(dish)])}
+          onDelete={(dish) => onSavedChange(saved.filter((d) => d !== dish))}
+          onClose={() => setChoosing(false)}
+        />
+      )}
       {adding && (
         <NewDishDialog
           kitchen={kitchen}
-          onAdd={(dish) => {
+          saved={saved}
+          onAdd={(dish, keep) => {
+            if (keep) onSavedChange(saveDish(saved, dish));
             setDishes([...menu.dishes, dish]);
             setAdding(false);
           }}
@@ -77,17 +99,23 @@ export function MenuEditor({ menu, kitchen, onChange }: Props) {
 interface CardProps {
   dish: Dish;
   kitchen: Kitchen;
+  saved: Dish[];
+  onSave: () => void;
   onChange: (d: Dish) => void;
   onRemove: () => void;
 }
 
-function DishCard({ dish, kitchen, onChange, onRemove }: CardProps) {
+function DishCard({ dish, kitchen, saved, onSave, onChange, onRemove }: CardProps) {
   const setSteps = (steps: Step[]) => onChange({ ...dish, steps });
   const move = (from: number, to: number) => {
     const steps = [...dish.steps];
     steps.splice(to, 0, ...steps.splice(from, 1));
     setSteps(steps);
   };
+  const stored = findSaved(saved, dish.name);
+  // Ids differ between copies, so compare everything else.
+  const content = (d: Dish) => JSON.stringify(d.steps.map(({ id: _, ...step }) => step));
+  const upToDate = !!stored && content(stored) === content(dish);
   const total = dish.steps.reduce((sum, s) => sum + s.minutes, 0);
 
   return (
@@ -176,6 +204,9 @@ function DishCard({ dish, kitchen, onChange, onRemove }: CardProps) {
       })}
 
       <button onClick={() => setSteps([...dish.steps, newStep()])}>+ Add a step</button>
+      <button disabled={upToDate} onClick={onSave}>
+        {upToDate ? 'Saved ✓' : stored ? 'Update saved dish' : 'Save this dish'}
+      </button>
       <button className="quiet" onClick={onRemove}>
         Remove dish
       </button>

@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { COOK_METHODS, dishSteps, newStage, TO_THE_BOIL_MINUTES, type CookMethod, type Stage } from '../lib/dishSteps';
 import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
+import { findSaved } from '../lib/savedDishes';
 import type { Dish, Kitchen, Step } from '../types';
 import { NumberInput } from './NumberInput';
 
 interface Props {
   kitchen: Kitchen;
-  onAdd: (dish: Dish) => void;
+  saved: Dish[];
+  /** `keep` asks for it to be saved for other menus too. */
+  onAdd: (dish: Dish, keep: boolean) => void;
   onCancel: () => void;
 }
 
@@ -20,13 +23,14 @@ const methodOptions = (includeNone: boolean) =>
       </option>
     ));
 
-export function NewDishDialog({ kitchen, onAdd, onCancel }: Props) {
+export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [page, setPage] = useState<1 | 2 | 3>(1);
   const [name, setName] = useState('');
   const [prep, setPrep] = useState(10);
   const [stages, setStages] = useState<Stage[]>(() => [newStage('roast')]);
   const [steps, setSteps] = useState<Step[]>([]);
+  const [keep, setKeep] = useState(true);
   const cooked = stages[0].method !== 'none';
 
   useEffect(() => {
@@ -42,9 +46,10 @@ export function NewDishDialog({ kitchen, onAdd, onCancel }: Props) {
   const next = () => {
     if (page === 1) setPage(2);
     else if (page === 2) {
+      setKeep(!findSaved(saved, name));
       setSteps(dishSteps(prep, stages));
       setPage(3);
-    } else onAdd({ id: newId(), name: name.trim(), steps });
+    } else onAdd({ id: newId(), name: name.trim(), steps }, keep);
   };
 
   const setStage = (index: number, patch: Partial<Stage>) =>
@@ -183,6 +188,13 @@ export function NewDishDialog({ kitchen, onAdd, onCancel }: Props) {
               </li>
             ))}
           </ol>
+        )}
+
+        {page === 3 && (
+          <label className="check">
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+            {findSaved(saved, name) ? 'Replace the saved dish of this name' : 'Save for other menus'}
+          </label>
         )}
 
         <button className="primary" type="submit">

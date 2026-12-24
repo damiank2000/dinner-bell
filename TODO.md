@@ -9,5 +9,5 @@
 - [x] **Settings page:** shows the current version number and when it was deployed.
 - [x] **Preheating:** show "oven on" and "start cooking" times separately, with an option for an oven that's already on.
 - [x] **Themes:** configurable colour schemes to match my kitchen.
-- [ ] **Saved dishes:** reuse a dish, such as roast potatoes, in a new menu without entering it again.
+- [x] **Saved dishes:** reuse a dish, such as roast potatoes, in a new menu without entering it again.
 - [ ] **Keeping data safe:** permanent storage, or import and export of menus and kitchen.

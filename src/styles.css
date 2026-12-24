@@ -91,3 +91,4 @@ button[aria-pressed=true]:not(.gantt-bar) { background: var(--accent); color: va
 .about { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.25rem; }
 .about dt { color: var(--muted); }
 .about dd { margin: 0; font-variant-numeric: tabular-nums; }
+.saved { padding: .4rem 0; border-bottom: 1px solid var(--line); }
