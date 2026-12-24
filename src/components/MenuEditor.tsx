@@ -8,6 +8,8 @@ import { stepChoices, type StepChoice } from '../lib/links';
 import type { Dish, Kitchen, Menu, Method, Step } from '../types';
 import { NewDishDialog } from './NewDishDialog';
 import { SavedDishesDialog } from './SavedDishesDialog';
+import { Modal } from './Modal';
+import { PencilIcon } from './icons';
 import { NumberInput } from './NumberInput';
 
 const METHODS: [Method, string][] = [
@@ -99,6 +101,8 @@ interface CardProps {
 }
 
 function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: CardProps) {
+  /** The name being typed in the rename dialog, or null when it's closed. */
+  const [newName, setNewName] = useState<string | null>(null);
   const setSteps = (steps: Step[]) => onChange({ ...dish, steps });
   const move = (from: number, to: number) => {
     const steps = [...dish.steps];
@@ -112,129 +116,158 @@ function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: 
   const total = allSteps(dish).reduce((sum, s) => sum + s.minutes, 0);
 
   return (
-    <details className="card">
-      <summary>
-        {dish.name} <small>{total} min</small>
-      </summary>
-      <label className="field">
-        Dish name
-        <input value={dish.name} onChange={(e) => onChange({ ...dish, name: e.target.value })} />
-      </label>
+    <div className="dish">
+      <button
+        className="icon"
+        aria-label={`Rename ${dish.name}`}
+        title="Rename dish"
+        onClick={() => setNewName(dish.name)}
+      >
+        <PencilIcon />
+      </button>
+      {newName !== null && (
+        <Modal title="Rename dish" onClose={() => setNewName(null)}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!newName.trim()) return;
+              onChange({ ...dish, name: newName.trim() });
+              setNewName(null);
+            }}
+          >
+            <label className="field">
+              Dish name
+              <input required pattern=".*\S.*" value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </label>
+            <button className="primary" type="submit">
+              Save
+            </button>
+            <button className="quiet" type="button" onClick={() => setNewName(null)}>
+              Cancel
+            </button>
+          </form>
+        </Modal>
+      )}
 
-      {dish.steps.map((step, i) => {
-        const set = (patch: Partial<Step>) => setSteps(dish.steps.map((s) => (s === step ? { ...s, ...patch } : s)));
-        const hasTemp = step.appliance === 'oven' || step.appliance === 'airfryer';
-        const choices = kitchen.filter((a) => a.type === step.appliance);
-        // Links to steps that have since been removed are left out.
-        const links = others.filter((o) => step.after?.includes(o.id));
-        const unlinked = others.filter((o) => !step.after?.includes(o.id));
-        return (
-          <fieldset key={step.id}>
-            <legend>Step {i + 1}</legend>
-            <input aria-label="Step name" value={step.name} onChange={(e) => set({ name: e.target.value })} />
-            <div className="grid">
-              <label className="field">
-                Minutes
-                <NumberInput value={step.minutes} min={1} max={720} onChange={(minutes) => set({ minutes })} />
-              </label>
-              <label className="field">
-                Where
-                <select
-                  value={step.appliance}
-                  onChange={(e) => {
-                    const appliance = e.target.value as Method;
-                    const needsTemp = appliance === 'oven' || appliance === 'airfryer';
-                    set({ appliance, applianceId: undefined, temp: needsTemp ? (step.temp ?? 180) : undefined });
-                  }}
-                >
-                  {METHODS.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {choices.length > 1 && (
+      <details className="card">
+        <summary>
+          {dish.name} <small>{total} min</small>
+        </summary>
+        {dish.steps.map((step, i) => {
+          const set = (patch: Partial<Step>) => setSteps(dish.steps.map((s) => (s === step ? { ...s, ...patch } : s)));
+          const hasTemp = step.appliance === 'oven' || step.appliance === 'airfryer';
+          const choices = kitchen.filter((a) => a.type === step.appliance);
+          // Links to steps that have since been removed are left out.
+          const links = others.filter((o) => step.after?.includes(o.id));
+          const unlinked = others.filter((o) => !step.after?.includes(o.id));
+          return (
+            <fieldset key={step.id}>
+              <legend>Step {i + 1}</legend>
+              <input aria-label="Step name" value={step.name} onChange={(e) => set({ name: e.target.value })} />
+              <div className="grid">
                 <label className="field">
-                  Which one
-                  <select value={step.applianceId ?? ''} onChange={(e) => set({ applianceId: e.target.value || undefined })}>
-                    <option value="">Any</option>
-                    {choices.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.name}
+                  Minutes
+                  <NumberInput value={step.minutes} min={1} max={720} onChange={(minutes) => set({ minutes })} />
+                </label>
+                <label className="field">
+                  Where
+                  <select
+                    value={step.appliance}
+                    onChange={(e) => {
+                      const appliance = e.target.value as Method;
+                      const needsTemp = appliance === 'oven' || appliance === 'airfryer';
+                      set({ appliance, applianceId: undefined, temp: needsTemp ? (step.temp ?? 180) : undefined });
+                    }}
+                  >
+                    {METHODS.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {choices.length > 1 && (
+                  <label className="field">
+                    Which one
+                    <select value={step.applianceId ?? ''} onChange={(e) => set({ applianceId: e.target.value || undefined })}>
+                      <option value="">Any</option>
+                      {choices.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {hasTemp && (
+                  <label className="field">
+                    °C
+                    <NumberInput value={step.temp ?? 180} min={50} max={260} onChange={(temp) => set({ temp })} />
+                  </label>
+                )}
+              </div>
+              <label className="check">
+                <input type="checkbox" checked={step.handsOn} onChange={(e) => set({ handsOn: e.target.checked })} />
+                Hands-on (keeps me busy)
+              </label>
+              {i > 0 && (
+                <label className="check">
+                  <input type="checkbox" checked={!!step.noGap} onChange={(e) => set({ noGap: e.target.checked })} />
+                  Must start as soon as step {i} ends
+                </label>
+              )}
+              {links.map((link) => (
+                <div key={link.id} className="appliance">
+                  <span>Waits for {link.label}</span>
+                  <button
+                    className="quiet"
+                    aria-label={`Stop waiting for ${link.label}`}
+                    onClick={() => set({ after: links.filter((l) => l !== link).map((l) => l.id) })}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              {unlinked.length > 0 && (
+                <label className="field">
+                  Can't start until this has finished
+                  <select value="" onChange={(e) => set({ after: [...links.map((l) => l.id), e.target.value] })}>
+                    <option value="">{links.length ? 'Add another…' : 'No need to wait'}</option>
+                    {unlinked.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.label}
                       </option>
                     ))}
                   </select>
                 </label>
               )}
-              {hasTemp && (
-                <label className="field">
-                  °C
-                  <NumberInput value={step.temp ?? 180} min={50} max={260} onChange={(temp) => set({ temp })} />
-                </label>
-              )}
-            </div>
-            <label className="check">
-              <input type="checkbox" checked={step.handsOn} onChange={(e) => set({ handsOn: e.target.checked })} />
-              Hands-on (keeps me busy)
-            </label>
-            {i > 0 && (
-              <label className="check">
-                <input type="checkbox" checked={!!step.noGap} onChange={(e) => set({ noGap: e.target.checked })} />
-                Must start as soon as step {i} ends
-              </label>
-            )}
-            {links.map((link) => (
-              <div key={link.id} className="appliance">
-                <span>Waits for {link.label}</span>
-                <button
-                  className="quiet"
-                  aria-label={`Stop waiting for ${link.label}`}
-                  onClick={() => set({ after: links.filter((l) => l !== link).map((l) => l.id) })}
-                >
-                  ✕
+              <div className="row">
+                <button className="quiet" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                  ↑ Up
+                </button>
+                <button className="quiet" disabled={i === dish.steps.length - 1} onClick={() => move(i, i + 1)}>
+                  ↓ Down
+                </button>
+                <button className="quiet" onClick={() => setSteps(dish.steps.filter((s) => s !== step))}>
+                  Remove
                 </button>
               </div>
-            ))}
-            {unlinked.length > 0 && (
-              <label className="field">
-                Can't start until this has finished
-                <select value="" onChange={(e) => set({ after: [...links.map((l) => l.id), e.target.value] })}>
-                  <option value="">{links.length ? 'Add another…' : 'No need to wait'}</option>
-                  {unlinked.map((o) => (
-                    <option key={o.id} value={o.id}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <div className="row">
-              <button className="quiet" disabled={i === 0} onClick={() => move(i, i - 1)}>
-                ↑ Up
-              </button>
-              <button className="quiet" disabled={i === dish.steps.length - 1} onClick={() => move(i, i + 1)}>
-                ↓ Down
-              </button>
-              <button className="quiet" onClick={() => setSteps(dish.steps.filter((s) => s !== step))}>
-                Remove
-              </button>
-            </div>
-          </fieldset>
-        );
-      })}
+            </fieldset>
+          );
+        })}
 
-      <button onClick={() => setSteps([...dish.steps, newStep()])}>+ Add a step</button>
-      <label className="field">
-        Dishing up minutes (carve, drain, plate)
-        <NumberInput value={dish.dishUp ?? 0} min={0} max={120} onChange={(dishUp) => onChange({ ...dish, dishUp })} />
-      </label>
-      <button disabled={upToDate} onClick={onSave}>
-        {upToDate ? 'Saved ✓' : stored ? 'Update saved dish' : 'Save this dish'}
-      </button>
-      <button className="quiet" onClick={onRemove}>
-        Remove dish
-      </button>
-    </details>
+        <button onClick={() => setSteps([...dish.steps, newStep()])}>+ Add a step</button>
+        <label className="field">
+          Dishing up minutes (carve, drain, plate)
+          <NumberInput value={dish.dishUp ?? 0} min={0} max={120} onChange={(dishUp) => onChange({ ...dish, dishUp })} />
+        </label>
+        <button disabled={upToDate} onClick={onSave}>
+          {upToDate ? 'Saved ✓' : stored ? 'Update saved dish' : 'Save this dish'}
+        </button>
+        <button className="quiet" onClick={onRemove}>
+          Remove dish
+        </button>
+      </details>
+    </div>
   );
 }
