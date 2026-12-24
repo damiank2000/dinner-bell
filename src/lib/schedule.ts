@@ -88,20 +88,17 @@ function bookAppliance(booked: Task[], task: Task, appliance: Appliance, slot?: 
   return null;
 }
 
-/** Books the appliance and cook for one task, or returns null if there is no room. */
-function reserve(booked: Task[], task: Task, kitchen: Kitchen, keep?: Task, wanted?: string): Task | null {
+/** Every way of booking one task: one per appliance with room for it. None if the cook is busy. */
+function options(booked: Task[], task: Task, kitchen: Kitchen, keep?: Task, wanted?: string): Task[] {
   const { start, end, step } = task;
-  if (step.handsOn && booked.some((t) => t.step.handsOn && overlaps(t, start, end))) return null;
-  if (step.appliance === 'none') return task;
+  if (step.handsOn && booked.some((t) => t.step.handsOn && overlaps(t, start, end))) return [];
+  if (step.appliance === 'none') return [task];
 
-  for (const appliance of kitchen) {
-    if (appliance.type !== step.appliance) continue;
-    const only = wanted ?? keep?.applianceId;
-    if (only && appliance.id !== only) continue;
-    const result = bookAppliance(booked, task, appliance, keep?.applianceId === appliance.id ? keep.slot : undefined);
-    if (result) return result;
-  }
-  return null;
+  const only = wanted ?? keep?.applianceId;
+  return kitchen
+    .filter((a) => a.type === step.appliance && (!only || a.id === only))
+    .map((a) => bookAppliance(booked, task, a, keep?.applianceId === a.id ? keep.slot : undefined))
+    .filter((t) => t !== null);
 }
 
 /**
@@ -114,25 +111,33 @@ function wantedAppliance(step: Step, block: Step[], kitchen: Kitchen): string | 
   return block.find((s) => s.appliance === step.appliance && exists(s))?.applianceId;
 }
 
+/**
+ * Books a block's steps from `start`, trying another oven or drawer for an earlier step
+ * if a later one can't stay where it was put.
+ */
+function fill(booked: Task[], dish: Dish, block: Block, kitchen: Kitchen, start: number, placed: Task[]): Task[] | null {
+  const step = block.steps[placed.length];
+  if (!step) return placed;
+  const candidates = options(
+    [...booked, ...placed],
+    { step, dishId: dish.id, dishName: dish.name, start, end: start + step.minutes },
+    kitchen,
+    // Food stays in the same oven or drawer for steps that run on from each other.
+    [...placed].reverse().find((t) => t.step.appliance === step.appliance),
+    wantedAppliance(step, block.steps, kitchen),
+  );
+  for (const task of candidates) {
+    const result = fill(booked, dish, block, kitchen, task.end, [...placed, task]);
+    if (result) return result;
+  }
+  return null;
+}
+
 /** Finds the latest slot for a block that ends no later than the deadline. */
 function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitchen: Kitchen): Task[] | null {
   for (let end = deadline; end >= deadline - SEARCH_LIMIT; end--) {
-    let start = end - block.minutes;
-    const placed: Task[] = [];
-    for (const step of block.steps) {
-      const task = reserve(
-        [...booked, ...placed],
-        { step, dishId: dish.id, dishName: dish.name, start, end: start + step.minutes },
-        kitchen,
-        // Food stays in the same oven or drawer for steps that run on from each other.
-        [...placed].reverse().find((t) => t.step.appliance === step.appliance),
-        wantedAppliance(step, block.steps, kitchen),
-      );
-      if (!task) break;
-      placed.push(task);
-      start = task.end;
-    }
-    if (placed.length === block.steps.length) return placed;
+    const tasks = fill(booked, dish, block, kitchen, end - block.minutes, []);
+    if (tasks) return tasks;
   }
   return null;
 }

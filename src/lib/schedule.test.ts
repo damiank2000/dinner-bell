@@ -180,3 +180,13 @@ describe('steps done ahead', () => {
     expect(doneSteps({ ...ticked, serveAt: '2027-12-25T14:00' }).size).toBe(0);
   });
 });
+
+describe('using a second oven', () => {
+  it('does not cook the beef early when another oven is free', () => {
+    const { tasks } = buildPlan(dishes, kitchen);
+    const get = (name: string) => tasks.find((t) => t.dishId === 'beef' && t.step.name.startsWith(name))!;
+    // Nothing should separate resting from carving but a few minutes of other hands-on jobs.
+    expect(get('Carve').start - get('Lift').end).toBeLessThanOrEqual(10);
+    expect(get('Sear').applianceId).toBe(get('Roast').applianceId);
+  });
+});
