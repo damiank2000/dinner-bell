@@ -4,6 +4,7 @@ import { buildEvents } from '../lib/events';
 import { clock, countdown } from '../lib/format';
 import { placeLabel } from '../lib/kitchen';
 import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
+import { Timeline } from './Timeline';
 
 interface Props {
   session: Session;
@@ -14,6 +15,7 @@ interface Props {
 export function CookView({ session, onChange, onStop }: Props) {
   const wake = useWakeLock();
   const [now, setNow] = useState(Date.now);
+  const [showTimeline, setShowTimeline] = useState(false);
 
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -119,6 +121,19 @@ export function CookView({ session, onChange, onStop }: Props) {
             </div>
           ))}
         </section>
+      )}
+
+      <button aria-expanded={showTimeline} onClick={() => setShowTimeline(!showTimeline)}>
+        {showTimeline ? 'Hide timeline' : 'Show timeline'}
+      </button>
+      {showTimeline && (
+        <Timeline
+          tasks={session.tasks}
+          events={events}
+          serveAt={session.serveAt}
+          kitchen={session.kitchen}
+          now={now}
+        />
       )}
 
       <div className="row">

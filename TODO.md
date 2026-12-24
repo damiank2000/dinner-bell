@@ -2,7 +2,7 @@
 
 - [x] **New menu wizard:** "New menu" opens a modal asking for the menu name and serving time.
 - [x] **New dish wizard:** a modal for adding a food item, with stages and a choice of appliance.
-- [ ] **Timeline:** a Gantt-style chart showing when everything is due to happen.
+- [x] **Timeline:** a Gantt-style chart showing when everything is due to happen.
 - [x] **Kitchen colour scheme:** light, with pastels.
 - [ ] **Fixes from the first real cook:** what needed manual intervention. Details to be agreed.
 - [x] **Configurable appliances:** a list of my own cooking appliances, each with its own capacity, for example oven 1 with 2 shelves and oven 2 with 4.

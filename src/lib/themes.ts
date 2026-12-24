@@ -80,5 +80,6 @@ export function applyTheme(theme: Theme): void {
     root.style.setProperty(`--${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`, value);
   }
   root.style.colorScheme = theme.dark ? 'dark' : 'light';
+  root.toggleAttribute('data-dark', !!theme.dark);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme.colours.bg);
 }

@@ -4,6 +4,7 @@ import { clock, day } from '../lib/format';
 import type { Plan } from '../lib/schedule';
 import { MINUTE } from '../lib/session';
 import type { Kitchen, Menu } from '../types';
+import { Timeline } from './Timeline';
 
 interface Props {
   menu: Menu;
@@ -14,6 +15,7 @@ interface Props {
 
 export function PlanView({ menu, plan, kitchen, onStart }: Props) {
   const [hot, setHot] = useState<string[]>([]);
+  const [asList, setAsList] = useState(false);
   const serveAt = new Date(menu.serveAt).getTime();
   const tasks = plan.tasks.map((t) => ({ ...t, start: serveAt + t.start * MINUTE, end: serveAt + t.end * MINUTE }));
   const events = buildEvents(tasks, serveAt, kitchen, MINUTE, hot);
@@ -73,17 +75,30 @@ export function PlanView({ menu, plan, kitchen, onStart }: Props) {
         )}
       </div>
 
-      <ol className="timeline">
-        {events.map((e) => (
-          <li key={e.id} className={e.kind}>
-            <time>{clock(e.at)}</time>
-            <div>
-              <strong>{e.title}</strong>
-              <small>{e.detail}</small>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <div className="row">
+        <button aria-pressed={!asList} onClick={() => setAsList(false)}>
+          Timeline
+        </button>
+        <button aria-pressed={asList} onClick={() => setAsList(true)}>
+          List
+        </button>
+      </div>
+
+      {!asList && <Timeline tasks={tasks} events={events} serveAt={serveAt} kitchen={kitchen} />}
+
+      {asList && (
+        <ol className="timeline">
+          {events.map((e) => (
+            <li key={e.id} className={e.kind}>
+              <time>{clock(e.at)}</time>
+              <div>
+                <strong>{e.title}</strong>
+                <small>{e.detail}</small>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }
