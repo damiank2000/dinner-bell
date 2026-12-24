@@ -23,8 +23,17 @@ export function placeLabel(task: Task): string {
   return `${PLACE[appliance]}${unit}${temp ? ` · ${temp}°C` : ''}`;
 }
 
-/** Every moment the cook has to do something. `minute` is one minute in the tasks' time unit. */
-export function buildEvents(tasks: Task[], serveAt: number, kitchen: Kitchen, minute: number): KitchenEvent[] {
+/**
+ * Every moment the cook has to do something. `minute` is one minute in the tasks' time unit.
+ * `hotOvens` are already on, so need no preheating before their first use.
+ */
+export function buildEvents(
+  tasks: Task[],
+  serveAt: number,
+  kitchen: Kitchen,
+  minute: number,
+  hotOvens: number[] = [],
+): KitchenEvent[] {
   const events: KitchenEvent[] = [];
 
   for (let oven = 0; oven < kitchen.ovens; oven++) {
@@ -35,9 +44,10 @@ export function buildEvents(tasks: Task[], serveAt: number, kitchen: Kitchen, mi
     for (const task of uses) {
       if (task.step.temp !== temp) {
         const turningDown = task.dishId === lastDish && task.start <= busyUntil;
+        const alreadyHot = temp === undefined && hotOvens.includes(oven);
         events.push({
           id: `${task.step.id}:heat`,
-          at: turningDown ? task.start : task.start - kitchen.preheatMinutes * minute,
+          at: turningDown || alreadyHot ? task.start : task.start - kitchen.preheatMinutes * minute,
           kind: 'heat',
           title: `Set oven ${oven + 1} to ${task.step.temp ?? '?'}°C`,
           detail: `For ${task.dishName}: ${task.step.name.toLowerCase()}`,

@@ -24,7 +24,7 @@ export function CookView({ session, onChange, onStop }: Props) {
     };
   }, []);
 
-  const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE);
+  const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE, session.hotOvens);
   const acked = new Set(session.acked);
   const due = events.filter((e) => e.at <= now && !acked.has(e.id));
   const upcoming = events.filter((e) => e.at > now).slice(0, 5);

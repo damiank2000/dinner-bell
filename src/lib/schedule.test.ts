@@ -95,3 +95,15 @@ describe('pie and veg starter', () => {
     expect(pie.serveAt).toBe('2026-12-23T19:00');
   });
 });
+
+describe('an oven that is already on', () => {
+  const pie = pieMenu(new Date('2026-12-23T17:00:00'));
+  const { tasks } = buildPlan(pie.dishes, pie.kitchen);
+
+  it('needs no preheating time', () => {
+    expect(buildEvents(tasks, 0, pie.kitchen, 1)[0]).toMatchObject({ kind: 'heat', at: -50 });
+    const events = buildEvents(tasks, 0, pie.kitchen, 1, [0]);
+    expect(events[0]).toMatchObject({ kind: 'heat', at: -40 });
+    expect(events[1]).toMatchObject({ kind: 'start', at: -40 });
+  });
+});

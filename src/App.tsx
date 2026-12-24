@@ -45,12 +45,13 @@ export function App() {
         </>
       ) : (
         <PlanView
+          key={library.current}
           menu={menu}
           plan={plan}
-          onStart={(serveAt) => {
+          onStart={(serveAt, hotOvens) => {
             unlockAudio();
             window.scrollTo(0, 0);
-            setSession(startSession(plan.tasks, serveAt, menu.kitchen));
+            setSession(startSession(plan.tasks, serveAt, menu.kitchen, hotOvens));
           }}
         />
       )}

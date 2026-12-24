@@ -6,15 +6,18 @@ export interface Session {
   /** Start and end are epoch ms. */
   tasks: Task[];
   acked: string[];
+  /** Ovens that were already on when cooking started. */
+  hotOvens?: number[];
 }
 
 export const MINUTE = 60_000;
 
-export function startSession(tasks: Task[], serveAt: number, kitchen: Kitchen): Session {
+export function startSession(tasks: Task[], serveAt: number, kitchen: Kitchen, hotOvens: number[] = []): Session {
   return {
     serveAt,
     kitchen,
     acked: [],
+    hotOvens,
     tasks: tasks.map((t) => ({ ...t, start: serveAt + t.start * MINUTE, end: serveAt + t.end * MINUTE })),
   };
 }
