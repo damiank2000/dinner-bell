@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { clock, day } from '../lib/format';
 import { newId, type Library, type SavedMenu } from '../lib/menus';
 import { Modal } from './Modal';
 import { NewMenuDialog } from './NewMenuDialog';
@@ -29,14 +30,20 @@ const OpenIcon = () => (
 
 export function MenuPicker({ library, onChange }: { library: Library; onChange: (l: Library) => void }) {
   const selected = library.menus.find((m) => m.id === library.current) ?? library.menus[0];
-  const [dialog, setDialog] = useState<'rename' | 'open' | 'new' | null>(null);
-  const [name, setName] = useState('');
+  const [dialog, setDialog] = useState<'edit' | 'open' | 'new' | null>(null);
+  const [draft, setDraft] = useState({ name: '', serveAt: '' });
+  const serveAt = new Date(selected.menu.serveAt).getTime();
+  const edit = () => {
+    setDraft({ name: selected.name, serveAt: selected.menu.serveAt });
+    setDialog('edit');
+  };
   const close = () => setDialog(null);
   // A dialog closing because another is taking its place mustn't shut the new one.
   const closeIf = (which: typeof dialog) => () => setDialog((d) => (d === which ? null : d));
 
-  const rename = () => {
-    const menus = library.menus.map((m) => (m === selected ? { ...m, name: name.trim() } : m));
+  const save = () => {
+    const changed = { ...selected, name: draft.name.trim(), menu: { ...selected.menu, serveAt: draft.serveAt } };
+    const menus = library.menus.map((m) => (m === selected ? changed : m));
     onChange({ ...library, menus });
     close();
   };
@@ -56,33 +63,44 @@ export function MenuPicker({ library, onChange }: { library: Library; onChange: 
 
   return (
     <div className="menu-bar">
-      <h2>{selected.name || 'Untitled'}</h2>
-      <button
-        className="icon"
-        aria-label="Rename menu"
-        title="Rename menu"
-        onClick={() => {
-          setName(selected.name);
-          setDialog('rename');
-        }}
-      >
+      <div className="menu-title">
+        <h2>{selected.name || 'Untitled'}</h2>
+        <button className="serve-time" aria-label={`Change serving time, ${day(serveAt)} ${clock(serveAt)}`} onClick={edit}>
+          {day(serveAt)}, {clock(serveAt)}
+        </button>
+      </div>
+      <button className="icon" aria-label="Edit menu" title="Edit menu" onClick={edit}>
         <PencilIcon />
       </button>
       <button className="icon" aria-label="Open a menu" title="Open a menu" onClick={() => setDialog('open')}>
         <OpenIcon />
       </button>
 
-      {dialog === 'rename' && (
-        <Modal title="Rename menu" onClose={closeIf('rename')}>
+      {dialog === 'edit' && (
+        <Modal title="Edit menu" onClose={closeIf('edit')}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (name.trim()) rename();
+              if (draft.name.trim()) save();
             }}
           >
             <label className="field">
               Menu name
-              <input autoFocus required pattern=".*\S.*" value={name} onChange={(e) => setName(e.target.value)} />
+              <input
+                required
+                pattern=".*\S.*"
+                value={draft.name}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+            </label>
+            <label className="field">
+              Serving time
+              <input
+                type="datetime-local"
+                required
+                value={draft.serveAt}
+                onChange={(e) => setDraft({ ...draft, serveAt: e.target.value })}
+              />
             </label>
             <button className="primary" type="submit">
               Save

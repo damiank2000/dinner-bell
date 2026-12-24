@@ -31,19 +31,6 @@ export function MenuEditor({ menu, kitchen, saved, onChange, onSavedChange }: Pr
 
   return (
     <>
-      <label className="card field">
-        Dinner is served at
-        <input
-          type="datetime-local"
-          value={menu.serveAt}
-          onChange={(e) => e.target.value && onChange({ ...menu, serveAt: e.target.value })}
-        />
-      </label>
-
-      <p className="note">
-        The starter timings are guesses. Change them to suit your food and recipes, and check meat with a thermometer. Oven temperatures are for fan ovens.
-      </p>
-
       {menu.dishes.map((dish) => (
         <DishCard
           key={dish.id}

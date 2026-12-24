@@ -96,7 +96,9 @@ button[aria-pressed=true]:not(.gantt-bar) { background: var(--accent); color: va
 section.card h2 { margin-top: 0; }
 input[type=file] { padding: .6rem; }
 .menu-bar { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
-.menu-bar h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+.menu-title { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: .6rem; }
+.menu-title h2 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+button.serve-time { min-height: 1.5rem; border: 0; background: none; padding: 0; margin: 0; color: var(--strong); font-size: .95rem; white-space: nowrap; }
 button.icon { display: grid; place-items: center; width: 2.75rem; padding: 0; flex-shrink: 0; margin: 0; }
 .menu-choice { display: flex; gap: .5rem; align-items: center; }
 .menu-choice button:first-child { flex: 1; text-align: left; }
