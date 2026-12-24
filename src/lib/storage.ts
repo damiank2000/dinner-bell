@@ -10,8 +10,11 @@ export function readStored<T>(key: string): T | null {
 }
 
 /** State that survives a reload. */
-export function useStored<T>(key: string, initial: () => T) {
-  const [value, setValue] = useState<T>(() => readStored<T>(key) ?? initial());
+export function useStored<T>(key: string, initial: () => T, upgrade: (saved: T) => T = (saved) => saved) {
+  const [value, setValue] = useState<T>(() => {
+    const saved = readStored<T>(key);
+    return saved === null ? initial() : upgrade(saved);
+  });
 
   useEffect(() => {
     try {

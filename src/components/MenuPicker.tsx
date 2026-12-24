@@ -9,8 +9,7 @@ export function MenuPicker({ library, onChange }: { library: Library; onChange: 
 
   const add = (name: string, serveAt: string) => {
     const id = newId();
-    // The kitchen carries over from the menu being viewed.
-    const menu = { serveAt, kitchen: selected.menu.kitchen, dishes: [] };
+    const menu = { serveAt, dishes: [] };
     onChange({ current: id, menus: [...library.menus, { id, name, menu }] });
     setAdding(false);
   };

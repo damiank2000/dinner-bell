@@ -1,4 +1,5 @@
 import type { Kitchen, Task } from '../types';
+import { buildKitchen, type OldKitchen } from './kitchen';
 
 export interface Session {
   serveAt: number;
@@ -6,18 +7,18 @@ export interface Session {
   /** Start and end are epoch ms. */
   tasks: Task[];
   acked: string[];
-  /** Ovens that were already on when cooking started. */
-  hotOvens?: number[];
+  /** Appliances that were already on when cooking started. */
+  hot?: string[];
 }
 
 export const MINUTE = 60_000;
 
-export function startSession(tasks: Task[], serveAt: number, kitchen: Kitchen, hotOvens: number[] = []): Session {
+export function startSession(tasks: Task[], serveAt: number, kitchen: Kitchen, hot: string[] = []): Session {
   return {
     serveAt,
     kitchen,
     acked: [],
-    hotOvens,
+    hot,
     tasks: tasks.map((t) => ({ ...t, start: serveAt + t.start * MINUTE, end: serveAt + t.end * MINUTE })),
   };
 }
@@ -44,4 +45,27 @@ export function extendTask(session: Session, stepId: string, minutes: number): S
     return t.start >= target.end ? { ...t, start: t.start + ms, end: t.end + ms } : t;
   });
   return { ...session, tasks, serveAt: session.serveAt + ms };
+}
+
+/** Carries a cook that was already running into the current format. */
+export function upgradeSession(saved: Session | null): Session | null {
+  if (!saved || Array.isArray(saved.kitchen)) return saved;
+  const old = saved.kitchen as unknown as OldKitchen;
+  const tasks = saved.tasks.map((t) => {
+    const { unit = 0, ...task } = t as Task & { unit?: number };
+    switch (task.step.appliance) {
+      case 'oven':
+        return { ...task, applianceId: `oven-${unit}` };
+      case 'airfryer':
+        return { ...task, applianceId: 'airfryer', slot: unit };
+      case 'hob':
+        return { ...task, applianceId: 'hob' };
+      case 'microwave':
+        return { ...task, applianceId: 'microwave-0' };
+      default:
+        return task;
+    }
+  });
+  const hot = (saved as { hotOvens?: number[] }).hotOvens?.map((i) => `oven-${i}`);
+  return { ...saved, kitchen: buildKitchen(old), tasks, hot };
 }

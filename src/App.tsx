@@ -1,14 +1,24 @@
 import { useMemo, useState } from 'react';
+import { KitchenPage } from './components/KitchenPage';
 import { CookView } from './components/CookView';
 import { MenuEditor } from './components/MenuEditor';
 import { MenuPicker } from './components/MenuPicker';
 import { PlanView } from './components/PlanView';
 import { unlockAudio } from './lib/device';
+import { buildKitchen, type OldKitchen } from './lib/kitchen';
 import { initialLibrary, type Library } from './lib/menus';
 import { buildPlan } from './lib/schedule';
-import { startSession, type Session } from './lib/session';
+import { startSession, upgradeSession, type Session } from './lib/session';
 import { readStored, useStored } from './lib/storage';
-import type { Menu } from './types';
+import type { Kitchen, Menu } from './types';
+
+/** Earlier versions kept the kitchen on each menu; start from the Christmas one. */
+function savedKitchen(): Kitchen {
+  type Old = Menu & { kitchen?: OldKitchen };
+  const library = readStored<{ menus: { id: string; menu: Old }[] }>('dinner-bell:menus');
+  const menu = library?.menus.find((m) => m.id === 'christmas') ?? library?.menus[0];
+  return buildKitchen(menu?.menu.kitchen ?? readStored<Old>('dinner-bell:menu')?.kitchen);
+}
 
 export function App() {
   const [library, setLibrary] = useStored<Library>('dinner-bell:menus', () =>
@@ -17,9 +27,10 @@ export function App() {
   const { menu } = library.menus.find((m) => m.id === library.current) ?? library.menus[0];
   const setMenu = (next: Menu) =>
     setLibrary({ ...library, menus: library.menus.map((m) => (m.menu === menu ? { ...m, menu: next } : m)) });
-  const [session, setSession] = useStored<Session | null>('dinner-bell:session', () => null);
-  const [tab, setTab] = useState<'menu' | 'plan'>('menu');
-  const plan = useMemo(() => buildPlan(menu.dishes, menu.kitchen), [menu.dishes, menu.kitchen]);
+  const [session, setSession] = useStored<Session | null>('dinner-bell:session', () => null, upgradeSession);
+  const [kitchen, setKitchen] = useStored<Kitchen>('dinner-bell:kitchen', savedKitchen);
+  const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen'>('menu');
+  const plan = useMemo(() => buildPlan(menu.dishes, kitchen), [menu.dishes, kitchen]);
 
   return (
     <main>
@@ -27,9 +38,9 @@ export function App() {
         <h1>🔔 Dinner Bell</h1>
         {!session && (
           <nav>
-            {(['menu', 'plan'] as const).map((t) => (
+            {(['menu', 'plan', 'kitchen'] as const).map((t) => (
               <button key={t} aria-current={tab === t} onClick={() => setTab(t)}>
-                {t === 'menu' ? 'Menu' : 'Plan'}
+                {{ menu: 'Menu', plan: 'Plan', kitchen: 'Your kitchen' }[t]}
               </button>
             ))}
           </nav>
@@ -38,6 +49,8 @@ export function App() {
 
       {session ? (
         <CookView session={session} onChange={setSession} onStop={() => setSession(null)} />
+      ) : tab === 'kitchen' ? (
+        <KitchenPage kitchen={kitchen} onChange={setKitchen} />
       ) : tab === 'menu' ? (
         <>
           <MenuPicker library={library} onChange={setLibrary} />
@@ -48,10 +61,11 @@ export function App() {
           key={library.current}
           menu={menu}
           plan={plan}
-          onStart={(serveAt, hotOvens) => {
+          kitchen={kitchen}
+          onStart={(serveAt, hot) => {
             unlockAudio();
             window.scrollTo(0, 0);
-            setSession(startSession(plan.tasks, serveAt, menu.kitchen, hotOvens));
+            setSession(startSession(plan.tasks, serveAt, kitchen, hot));
           }}
         />
       )}

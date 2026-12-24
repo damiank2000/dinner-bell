@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { audioReady, ringBell, unlockAudio, useWakeLock } from '../lib/device';
-import { buildEvents, placeLabel } from '../lib/events';
+import { buildEvents } from '../lib/events';
 import { clock, countdown } from '../lib/format';
+import { placeLabel } from '../lib/kitchen';
 import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
 
 interface Props {
@@ -24,7 +25,7 @@ export function CookView({ session, onChange, onStop }: Props) {
     };
   }, []);
 
-  const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE, session.hotOvens);
+  const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE, session.hot);
   const acked = new Set(session.acked);
   const due = events.filter((e) => e.at <= now && !acked.has(e.id));
   const upcoming = events.filter((e) => e.at > now).slice(0, 5);
@@ -112,7 +113,7 @@ export function CookView({ session, onChange, onStop }: Props) {
                 <strong>
                   {t.dishName}: {t.step.name}
                 </strong>
-                <small>{[`${countdown(t.end - now)} left`, placeLabel(t)].filter(Boolean).join(' · ')}</small>
+                <small>{[`${countdown(t.end - now)} left`, placeLabel(t, session.kitchen)].filter(Boolean).join(' · ')}</small>
               </div>
               <button onClick={() => onChange(extendTask(session, t.step.id, 5))}>+5 min</button>
             </div>

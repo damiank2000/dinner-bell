@@ -1,23 +1,12 @@
 import { christmasMenu } from '../lib/christmas';
+import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
-import type { Appliance, Dish, Kitchen, Menu, Step } from '../types';
+import type { Dish, Menu, Method, Step } from '../types';
 import { NumberInput } from './NumberInput';
 
-const APPLIANCES: [Appliance, string][] = [
+const METHODS: [Method, string][] = [
   ['none', 'Worktop'],
-  ['oven', 'Oven'],
-  ['hob', 'Hob'],
-  ['airfryer', 'Air fryer'],
-  ['microwave', 'Microwave'],
-];
-
-const KITCHEN: [keyof Kitchen, string, number, number][] = [
-  ['ovens', 'Ovens', 0, 4],
-  ['burners', 'Burners', 0, 8],
-  ['drawers', 'Air fryer drawers', 0, 4],
-  ['microwaves', 'Microwaves', 0, 2],
-  ['traysPerOven', 'Trays per oven', 1, 6],
-  ['preheatMinutes', 'Preheat minutes', 0, 30],
+  ...Object.entries(APPLIANCE_TYPES).map(([type, info]): [Method, string] => [type as Method, info.label]),
 ];
 
 const newStep = (): Step => ({ id: newId(), name: 'New step', minutes: 10, handsOn: false, appliance: 'none' });
@@ -36,23 +25,6 @@ export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu)
           onChange={(e) => e.target.value && onChange({ ...menu, serveAt: e.target.value })}
         />
       </label>
-
-      <details className="card">
-        <summary>My kitchen</summary>
-        <div className="grid">
-          {KITCHEN.map(([key, label, min, max]) => (
-            <label key={key} className="field">
-              {label}
-              <NumberInput
-                value={menu.kitchen[key]}
-                min={min}
-                max={max}
-                onChange={(n) => onChange({ ...menu, kitchen: { ...menu.kitchen, [key]: n } })}
-              />
-            </label>
-          ))}
-        </div>
-      </details>
 
       <p className="note">
         The starter timings are guesses. Change them to suit your food and recipes, and check meat with a thermometer. Oven temperatures are for fan ovens.
@@ -74,7 +46,7 @@ export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu)
       </button>
       <button
         className="quiet"
-        onClick={() => confirm('Replace this menu\'s dishes and settings with the Christmas starter?') && onChange(christmasMenu())}
+        onClick={() => confirm('Replace this menu\'s dishes and serving time with the Christmas starter?') && onChange(christmasMenu())}
       >
         Replace with Christmas starter
       </button>
@@ -118,12 +90,12 @@ function DishCard({ dish, onChange, onRemove }: { dish: Dish; onChange: (d: Dish
                 <select
                   value={step.appliance}
                   onChange={(e) => {
-                    const appliance = e.target.value as Appliance;
+                    const appliance = e.target.value as Method;
                     const needsTemp = appliance === 'oven' || appliance === 'airfryer';
                     set({ appliance, temp: needsTemp ? (step.temp ?? 180) : undefined });
                   }}
                 >
-                  {APPLIANCES.map(([value, label]) => (
+                  {METHODS.map(([value, label]) => (
                     <option key={value} value={value}>
                       {label}
                     </option>

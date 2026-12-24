@@ -1,4 +1,21 @@
-export type Appliance = 'none' | 'oven' | 'hob' | 'airfryer' | 'microwave';
+export type ApplianceType = 'oven' | 'hob' | 'airfryer' | 'microwave' | 'steamer';
+
+/** Where a step happens. */
+export type Method = 'none' | ApplianceType;
+
+/** A piece of equipment in the cook's kitchen. */
+export interface Appliance {
+  id: string;
+  name: string;
+  type: ApplianceType;
+  /** Shelves, burners, drawers or tiers: how many steps it can take at once. */
+  capacity: number;
+  preheatMinutes: number;
+  /** Each drawer or tray has its own temperature. */
+  separate: boolean;
+}
+
+export type Kitchen = Appliance[];
 
 export interface Step {
   id: string;
@@ -6,7 +23,7 @@ export interface Step {
   minutes: number;
   /** Needs the cook's attention for the whole duration. */
   handsOn: boolean;
-  appliance: Appliance;
+  appliance: Method;
   /** °C, for oven and air fryer steps. */
   temp?: number;
   /** Must start the moment the previous step of this dish ends. */
@@ -19,20 +36,9 @@ export interface Dish {
   steps: Step[];
 }
 
-export interface Kitchen {
-  ovens: number;
-  burners: number;
-  drawers: number;
-  microwaves: number;
-  /** Trays or tins that fit in one oven at the same temperature. */
-  traysPerOven: number;
-  preheatMinutes: number;
-}
-
 export interface Menu {
   /** Local date-time, as used by <input type="datetime-local">. */
   serveAt: string;
-  kitchen: Kitchen;
   dishes: Dish[];
 }
 
@@ -43,6 +49,7 @@ export interface Task {
   /** Minutes relative to serving time in a plan; epoch ms in a cooking session. */
   start: number;
   end: number;
-  /** Which oven or drawer, counting from 0. */
-  unit?: number;
+  applianceId?: string;
+  /** Which drawer, counting from 0, when each has its own temperature. */
+  slot?: number;
 }

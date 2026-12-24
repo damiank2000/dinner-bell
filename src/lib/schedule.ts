@@ -1,4 +1,4 @@
-import type { Dish, Kitchen, Step, Task } from '../types';
+import type { Appliance, Dish, Kitchen, Step, Task } from '../types';
 
 export interface Plan {
   tasks: Task[];
@@ -37,47 +37,52 @@ function peak(tasks: Task[], start: number, end: number): number {
   return Math.max(0, ...points.map((p) => inRange.filter((t) => t.start <= p && p < t.end).length));
 }
 
-function ovenFits(used: Task[], task: Task, kitchen: Kitchen): boolean {
+/** Whether an appliance, or one drawer of it, can take a task alongside what's booked there. */
+function fits(used: Task[], task: Task, capacity: number, preheatMinutes: number): boolean {
   const { start, end, step, dishId } = task;
   for (const other of used) {
     const sameTemp = other.step.temp === step.temp;
     if (overlaps(other, start, end)) {
       if (!sameTemp) return false;
     } else if (!sameTemp && other.dishId !== dishId) {
-      // Time for the oven to reach a different temperature between dishes.
+      // Time to reach a different temperature between dishes.
       const gap = other.start >= end ? other.start - end : start - other.end;
-      if (gap < kitchen.preheatMinutes) return false;
+      if (gap < preheatMinutes) return false;
     }
   }
-  return peak(used, start, end) < kitchen.traysPerOven;
+  return peak(used, start, end) < capacity;
+}
+
+function bookAppliance(booked: Task[], task: Task, appliance: Appliance, slot?: number): Task | null {
+  const used = booked.filter((t) => t.applianceId === appliance.id);
+  // Temperature only matters where there's a dial to set.
+  const timed = appliance.type === 'oven' || appliance.type === 'airfryer';
+  const probe = timed ? task : { ...task, step: { ...task.step, temp: undefined } };
+  const others = timed ? used : used.map((t) => ({ ...t, step: { ...t.step, temp: undefined } }));
+  const placed = { ...task, applianceId: appliance.id };
+
+  if (!appliance.separate) {
+    return fits(others, probe, appliance.capacity, appliance.preheatMinutes) ? placed : null;
+  }
+  for (let i = 0; i < appliance.capacity; i++) {
+    if (slot !== undefined && i !== slot) continue;
+    if (fits(others.filter((t) => t.slot === i), probe, 1, appliance.preheatMinutes)) return { ...placed, slot: i };
+  }
+  return null;
 }
 
 /** Books the appliance and cook for one task, or returns null if there is no room. */
-function reserve(booked: Task[], task: Task, kitchen: Kitchen, keep?: number): Task | null {
+function reserve(booked: Task[], task: Task, kitchen: Kitchen, keep?: Task): Task | null {
   const { start, end, step } = task;
   if (step.handsOn && booked.some((t) => t.step.handsOn && overlaps(t, start, end))) return null;
+  if (step.appliance === 'none') return task;
 
-  const same = booked.filter((t) => t.step.appliance === step.appliance);
-  switch (step.appliance) {
-    case 'none':
-      return task;
-    case 'hob':
-      return peak(same, start, end) < kitchen.burners ? task : null;
-    case 'microwave':
-      return peak(same, start, end) < kitchen.microwaves ? task : null;
-    case 'airfryer':
-      for (let unit = 0; unit < kitchen.drawers; unit++) {
-        if (!same.some((t) => t.unit === unit && overlaps(t, start, end))) return { ...task, unit };
-      }
-      return null;
-    case 'oven':
-      for (let unit = 0; unit < kitchen.ovens; unit++) {
-        if (keep !== undefined && unit !== keep) continue;
-        const used = same.filter((t) => t.unit === unit);
-        if (ovenFits(used, task, kitchen)) return { ...task, unit };
-      }
-      return null;
+  for (const appliance of kitchen) {
+    if (appliance.type !== step.appliance || (keep && appliance.id !== keep.applianceId)) continue;
+    const result = bookAppliance(booked, task, appliance, keep?.slot);
+    if (result) return result;
   }
+  return null;
 }
 
 /** Finds the latest slot for a block that ends no later than the deadline. */
@@ -91,7 +96,7 @@ function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitch
         { step, dishId: dish.id, dishName: dish.name, start, end: start + step.minutes },
         kitchen,
         // Food stays in the same oven or drawer for steps that run on from each other.
-        [...placed].reverse().find((t) => t.step.appliance === step.appliance)?.unit,
+        [...placed].reverse().find((t) => t.step.appliance === step.appliance),
       );
       if (!task) break;
       placed.push(task);
@@ -120,7 +125,7 @@ export function buildPlan(dishes: Dish[], kitchen: Kitchen): Plan {
       if (!block) continue;
       const tasks = place(booked, item.dish, block, item.deadline, kitchen);
       if (!tasks) {
-        warnings.push(`${item.dish.name} can't be fitted in. Check the kitchen has the equipment it needs.`);
+        warnings.push(`${item.dish.name} can't be fitted in. Check Your kitchen has the equipment it needs.`);
         item.blocks = [];
         continue;
       }

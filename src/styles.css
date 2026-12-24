@@ -57,3 +57,4 @@ dialog { width: min(30rem, calc(100% - 2rem)); border: 1px solid var(--line); bo
 dialog::backdrop { background: rgb(0 0 0 / .5); }
 dialog h2 { margin-top: 0; font-size: 1.25rem; }
 dialog .field { margin-bottom: .9rem; }
+.appliance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }

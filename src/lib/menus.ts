@@ -38,7 +38,6 @@ const step = (id: string, name: string, minutes: number, extra: Partial<Step> = 
 export function pieMenu(now = new Date()): Menu {
   return {
     serveAt: soon(now),
-    kitchen: christmasMenu().kitchen,
     dishes: [
       {
         id: 'pie',
