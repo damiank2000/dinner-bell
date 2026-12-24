@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { COOK_METHODS, dishSteps, newStage, TO_THE_BOIL_MINUTES, type CookMethod, type Stage } from '../lib/dishSteps';
+import { COOK_METHODS, dishSteps, newStage, HEAT_OIL_MINUTES, TO_THE_BOIL_MINUTES, type CookMethod, type Stage } from '../lib/dishSteps';
 import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
 import { findSaved } from '../lib/savedDishes';
@@ -144,6 +144,12 @@ export function NewDishDialog({ kitchen, saved, onAdd, onCancel }: Props) {
                     )}
                     {stage.method === 'boil' && (
                       <p className="note">Allows {TO_THE_BOIL_MINUTES} minutes to come to the boil, then draining.</p>
+                    )}
+                    {stage.method === 'deepfry' && (
+                      <p className="note">
+                        Allows {HEAT_OIL_MINUTES} minutes to heat the oil, then draining. You're kept there throughout:
+                        never leave hot oil unattended.
+                      </p>
                     )}
                     {stages.length > 1 && (
                       <button

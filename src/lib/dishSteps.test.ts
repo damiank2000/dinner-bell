@@ -20,6 +20,13 @@ describe('dishSteps', () => {
     expect(buildPlan([dish(steps)], kitchen).warnings).toEqual([]);
   });
 
+  it.each(['saute', 'stirfry', 'deepfry'] as const)('keeps the cook at the hob to %s', (method) => {
+    const steps = dishSteps(0, [newStage(method)]);
+    expect(steps.every((s) => s.handsOn)).toBe(true);
+    expect(steps[0].appliance).toBe('hob');
+    expect(buildPlan([dish(steps)], kitchen).warnings).toEqual([]);
+  });
+
   it('only prepares when there is no cooking', () => {
     expect(dishSteps(5, [newStage('none')]).map((s) => s.name)).toEqual(['Prepare']);
   });

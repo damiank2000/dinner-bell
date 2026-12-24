@@ -1,7 +1,16 @@
 import type { ApplianceType, Step } from '../types';
 import { newId } from './menus';
 
-export type CookMethod = 'roast' | 'boil' | 'steam' | 'airfry' | 'microwave' | 'none';
+export type CookMethod =
+  | 'roast'
+  | 'boil'
+  | 'saute'
+  | 'stirfry'
+  | 'deepfry'
+  | 'steam'
+  | 'airfry'
+  | 'microwave'
+  | 'none';
 
 export interface MethodInfo {
   label: string;
@@ -10,6 +19,8 @@ export interface MethodInfo {
   cookLabel?: string;
   cook?: number;
   temp?: number;
+  /** Needs the cook there throughout. */
+  handsOn?: boolean;
   /** Label for the optional wait afterwards. */
   restLabel?: string;
 }
@@ -17,6 +28,9 @@ export interface MethodInfo {
 export const COOK_METHODS: Record<CookMethod, MethodInfo> = {
   roast: { label: 'Roast', appliance: 'oven', cookLabel: 'Cooking time', cook: 30, temp: 200, restLabel: 'Resting time' },
   boil: { label: 'Boil', appliance: 'hob', cookLabel: 'Boiling time', cook: 10 },
+  saute: { label: 'Sauté', appliance: 'hob', cookLabel: 'Cooking time', cook: 10, handsOn: true },
+  stirfry: { label: 'Stir fry', appliance: 'hob', cookLabel: 'Cooking time', cook: 5, handsOn: true },
+  deepfry: { label: 'Deep fry', appliance: 'hob', cookLabel: 'Frying time', cook: 5, handsOn: true },
   steam: { label: 'Steam', appliance: 'steamer', cookLabel: 'Steaming time', cook: 10 },
   airfry: { label: 'Air fry', appliance: 'airfryer', cookLabel: 'Cooking time', cook: 15, temp: 190 },
   microwave: { label: 'Microwave', appliance: 'microwave', cookLabel: 'Cooking time', cook: 4, restLabel: 'Standing time' },
@@ -24,6 +38,7 @@ export const COOK_METHODS: Record<CookMethod, MethodInfo> = {
 };
 
 export const TO_THE_BOIL_MINUTES = 8;
+export const HEAT_OIL_MINUTES = 10;
 const DRAIN_MINUTES = 2;
 
 export interface Stage {
@@ -56,6 +71,7 @@ export function dishSteps(prep: number, stages: Stage[]): Step[] {
     if (!info.appliance) continue;
     const on: Partial<Step> = {
       appliance: info.appliance,
+      ...(info.handsOn ? { handsOn: true } : {}),
       ...(info.temp ? { temp } : {}),
       ...(applianceId ? { applianceId } : {}),
     };
@@ -63,6 +79,11 @@ export function dishSteps(prep: number, stages: Stage[]): Step[] {
     if (method === 'boil') {
       add('Bring to the boil', TO_THE_BOIL_MINUTES, on);
       add('Boil', cook, { ...on, noGap: true });
+      add('Drain', DRAIN_MINUTES, { handsOn: true, noGap: true });
+    } else if (method === 'deepfry') {
+      // Hot oil is never left unattended, so heating it keeps the cook busy too.
+      add('Heat the oil', HEAT_OIL_MINUTES, on);
+      add(info.label, cook, { ...on, noGap: true });
       add('Drain', DRAIN_MINUTES, { handsOn: true, noGap: true });
     } else {
       add(info.label, cook, on);
