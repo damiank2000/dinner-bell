@@ -1,14 +1,9 @@
 :root {
-  --bg: #faf6f0; --card: #fff; --text: #23201d; --muted: #6b6259; --line: #e4dbcf;
-  --accent: #a3281f; --on-accent: #fff; --ok: #23703f; --warn: #92520a; --alarm: #fdeceb;
-  color-scheme: light dark;
+  /* The default theme, until the saved one is applied. See lib/themes.ts. */
+  --bg: #f4ebdc; --card: #fcf8f0; --text: #3d3227; --muted: #6d5f4e; --line: #e4d5bc;
+  --accent: #e3c599; --on-accent: #3a2a14; --strong: #8a5a2b; --ok: #2b6b41; --warn: #8a4b08; --alarm: #fadfc8;
+  color-scheme: light;
   font-family: system-ui, sans-serif;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #171412; --card: #231f1c; --text: #f2ede7; --muted: #b3a99e; --line: #3b342e;
-    --accent: #ff7a6b; --on-accent: #1d0a08; --ok: #7fd39b; --warn: #f0b35c; --alarm: #45201c;
-  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.4; }
@@ -20,7 +15,7 @@ p { margin: .25rem 0 .75rem; }
 small { display: block; color: var(--muted); font-weight: normal; }
 summary small, .big small { display: inline; margin-left: .5rem; font-size: .9rem; }
 button, input, select { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); padding: .4rem .7rem; }
-input:not([type=checkbox]), select { width: 100%; min-width: 0; }
+input:not([type=checkbox]):not([type=radio]), select { width: 100%; min-width: 0; }
 button { cursor: pointer; font-weight: 600; margin: .25rem 0; }
 button:disabled { opacity: .4; cursor: default; }
 button.primary, nav button[aria-current=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -46,8 +41,8 @@ fieldset { border: 1px solid var(--line); border-radius: .6rem; margin: .75rem 0
 .timeline { list-style: none; padding: 0; }
 .timeline li { display: flex; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--line); }
 .timeline time { flex: 0 0 4.5rem; font-variant-numeric: tabular-nums; color: var(--muted); }
-.timeline .serve strong { color: var(--accent); }
-.alarm { background: var(--alarm); border: 3px solid var(--accent); animation: pulse 1s ease-in-out infinite alternate; }
+.timeline .serve strong { color: var(--strong); }
+.alarm { background: var(--alarm); border: 3px solid var(--strong); animation: pulse 1s ease-in-out infinite alternate; }
 .alarm strong { display: block; font-size: 1.4rem; }
 .running { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 .running button { flex-shrink: 0; }
@@ -58,3 +53,8 @@ dialog::backdrop { background: rgb(0 0 0 / .5); }
 dialog h2 { margin-top: 0; font-size: 1.25rem; }
 dialog .field { margin-bottom: .9rem; }
 .appliance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem; margin-top: 1.5rem; }
+.themes legend { font-weight: 700; }
+.themes label { display: flex; align-items: center; gap: .5rem; min-height: 3rem; border: 2px solid; border-radius: .6rem; padding: .5rem; cursor: pointer; }
+.themes input { width: 1.2rem; height: 1.2rem; min-height: 0; flex-shrink: 0; margin: 0; }
+.swatch { flex-shrink: 0; width: 1.1rem; height: 1.1rem; border-radius: 50%; }

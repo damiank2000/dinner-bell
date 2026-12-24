@@ -1,15 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { KitchenPage } from './components/KitchenPage';
 import { CookView } from './components/CookView';
 import { MenuEditor } from './components/MenuEditor';
 import { MenuPicker } from './components/MenuPicker';
 import { PlanView } from './components/PlanView';
+import { ThemePicker } from './components/ThemePicker';
 import { unlockAudio } from './lib/device';
 import { buildKitchen, type OldKitchen } from './lib/kitchen';
 import { initialLibrary, type Library } from './lib/menus';
 import { buildPlan } from './lib/schedule';
 import { startSession, upgradeSession, type Session } from './lib/session';
 import { readStored, useStored } from './lib/storage';
+import { applyTheme, findTheme } from './lib/themes';
 import type { Kitchen, Menu } from './types';
 
 /** Earlier versions kept the kitchen on each menu; start from the Christmas one. */
@@ -29,6 +31,8 @@ export function App() {
     setLibrary({ ...library, menus: library.menus.map((m) => (m.menu === menu ? { ...m, menu: next } : m)) });
   const [session, setSession] = useStored<Session | null>('dinner-bell:session', () => null, upgradeSession);
   const [kitchen, setKitchen] = useStored<Kitchen>('dinner-bell:kitchen', savedKitchen);
+  const [themeId, setThemeId] = useStored<string>('dinner-bell:theme', () => 'oat');
+  useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
   const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen'>('menu');
   const plan = useMemo(() => buildPlan(menu.dishes, kitchen), [menu.dishes, kitchen]);
 
@@ -50,7 +54,10 @@ export function App() {
       {session ? (
         <CookView session={session} onChange={setSession} onStop={() => setSession(null)} />
       ) : tab === 'kitchen' ? (
-        <KitchenPage kitchen={kitchen} onChange={setKitchen} />
+        <>
+          <KitchenPage kitchen={kitchen} onChange={setKitchen} />
+          <ThemePicker selected={findTheme(themeId).id} onChange={setThemeId} />
+        </>
       ) : tab === 'menu' ? (
         <>
           <MenuPicker library={library} onChange={setLibrary} />
