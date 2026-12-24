@@ -88,3 +88,6 @@ button[aria-pressed=true]:not(.gantt-bar) { background: var(--accent); color: va
 .gantt-legend li { display: flex; align-items: center; gap: .35rem; }
 .gantt-key { width: .9rem; height: .9rem; border-radius: 3px; }
 .gantt-axis span.last { transform: translateX(-100%); }
+.about { display: grid; grid-template-columns: max-content 1fr; gap: .5rem 1.25rem; }
+.about dt { color: var(--muted); }
+.about dd { margin: 0; font-variant-numeric: tabular-nums; }

@@ -4,6 +4,7 @@ import { CookView } from './components/CookView';
 import { MenuEditor } from './components/MenuEditor';
 import { MenuPicker } from './components/MenuPicker';
 import { PlanView } from './components/PlanView';
+import { SettingsPage } from './components/SettingsPage';
 import { ThemePicker } from './components/ThemePicker';
 import { unlockAudio } from './lib/device';
 import { buildKitchen, type OldKitchen } from './lib/kitchen';
@@ -33,7 +34,7 @@ export function App() {
   const [kitchen, setKitchen] = useStored<Kitchen>('dinner-bell:kitchen', savedKitchen);
   const [themeId, setThemeId] = useStored<string>('dinner-bell:theme', () => 'oat');
   useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
-  const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen'>('menu');
+  const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen' | 'settings'>('menu');
   const plan = useMemo(() => buildPlan(menu.dishes, kitchen), [menu.dishes, kitchen]);
 
   return (
@@ -42,9 +43,9 @@ export function App() {
         <h1>🔔 Dinner Bell</h1>
         {!session && (
           <nav>
-            {(['menu', 'plan', 'kitchen'] as const).map((t) => (
+            {(['menu', 'plan', 'kitchen', 'settings'] as const).map((t) => (
               <button key={t} aria-current={tab === t} onClick={() => setTab(t)}>
-                {{ menu: 'Menu', plan: 'Plan', kitchen: 'Your kitchen' }[t]}
+                {{ menu: 'Menu', plan: 'Plan', kitchen: 'Your kitchen', settings: 'Settings' }[t]}
               </button>
             ))}
           </nav>
@@ -53,6 +54,8 @@ export function App() {
 
       {session ? (
         <CookView session={session} onChange={setSession} onStop={() => setSession(null)} />
+      ) : tab === 'settings' ? (
+        <SettingsPage />
       ) : tab === 'kitchen' ? (
         <>
           <KitchenPage kitchen={kitchen} onChange={setKitchen} />
