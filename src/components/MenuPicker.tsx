@@ -1,56 +1,135 @@
 import { useState } from 'react';
-import { newId, type Library } from '../lib/menus';
+import { newId, type Library, type SavedMenu } from '../lib/menus';
+import { Modal } from './Modal';
 import { NewMenuDialog } from './NewMenuDialog';
+
+const icon = {
+  viewBox: '0 0 24 24',
+  width: 22,
+  height: 22,
+  fill: 'none',
+  stroke: 'currentColor',
+  strokeWidth: 2,
+  strokeLinecap: 'round',
+  strokeLinejoin: 'round',
+  'aria-hidden': true,
+} as const;
+
+const PencilIcon = () => (
+  <svg {...icon}>
+    <path d="M4 20l4-1 11-11a2.1 2.1 0 0 0-3-3L5 16l-1 4zM14 7l3 3" />
+  </svg>
+);
+
+const OpenIcon = () => (
+  <svg {...icon}>
+    <path d="M3 18V6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v2M3 18l3-8h16l-3 8H3z" />
+  </svg>
+);
 
 export function MenuPicker({ library, onChange }: { library: Library; onChange: (l: Library) => void }) {
   const selected = library.menus.find((m) => m.id === library.current) ?? library.menus[0];
+  const [dialog, setDialog] = useState<'rename' | 'open' | 'new' | null>(null);
+  const [name, setName] = useState('');
+  const close = () => setDialog(null);
+  // A dialog closing because another is taking its place mustn't shut the new one.
+  const closeIf = (which: typeof dialog) => () => setDialog((d) => (d === which ? null : d));
 
-  const [adding, setAdding] = useState(false);
+  const rename = () => {
+    const menus = library.menus.map((m) => (m === selected ? { ...m, name: name.trim() } : m));
+    onChange({ ...library, menus });
+    close();
+  };
 
   const add = (name: string, serveAt: string) => {
     const id = newId();
     const menu = { serveAt, dishes: [] };
     onChange({ current: id, menus: [...library.menus, { id, name, menu }] });
-    setAdding(false);
+    close();
   };
 
-  const remove = () => {
-    if (!confirm(`Delete the menu "${selected.name}"?`)) return;
-    const menus = library.menus.filter((m) => m !== selected);
-    onChange({ current: menus[0].id, menus });
+  const remove = (target: SavedMenu) => {
+    if (!confirm(`Delete the menu "${target.name}"?`)) return;
+    const menus = library.menus.filter((m) => m !== target);
+    onChange({ current: target === selected ? menus[0].id : library.current, menus });
   };
 
   return (
-    <div className="card">
-      <label className="field">
-        Menu
-        <select value={selected.id} onChange={(e) => onChange({ ...library, current: e.target.value })}>
+    <div className="menu-bar">
+      <h2>{selected.name || 'Untitled'}</h2>
+      <button
+        className="icon"
+        aria-label="Rename menu"
+        title="Rename menu"
+        onClick={() => {
+          setName(selected.name);
+          setDialog('rename');
+        }}
+      >
+        <PencilIcon />
+      </button>
+      <button className="icon" aria-label="Open a menu" title="Open a menu" onClick={() => setDialog('open')}>
+        <OpenIcon />
+      </button>
+
+      {dialog === 'rename' && (
+        <Modal title="Rename menu" onClose={closeIf('rename')}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (name.trim()) rename();
+            }}
+          >
+            <label className="field">
+              Menu name
+              <input autoFocus required pattern=".*\S.*" value={name} onChange={(e) => setName(e.target.value)} />
+            </label>
+            <button className="primary" type="submit">
+              Save
+            </button>
+            <button className="quiet" type="button" onClick={close}>
+              Cancel
+            </button>
+          </form>
+        </Modal>
+      )}
+
+      {dialog === 'open' && (
+        <Modal title="Your menus" onClose={closeIf('open')}>
           {library.menus.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name || 'Untitled'}
-            </option>
+            <div key={m.id} className="menu-choice">
+              <button
+                aria-current={m === selected}
+                onClick={() => {
+                  onChange({ ...library, current: m.id });
+                  close();
+                }}
+              >
+                {m.name || 'Untitled'}
+                <small>
+                  {m.menu.dishes.length} {m.menu.dishes.length === 1 ? 'dish' : 'dishes'}
+                </small>
+              </button>
+              <button
+                className="quiet"
+                aria-label={`Delete ${m.name}`}
+                disabled={library.menus.length < 2}
+                onClick={() => remove(m)}
+              >
+                Delete
+              </button>
+            </div>
           ))}
-        </select>
-      </label>
-      <label className="field">
-        Menu name
-        <input
-          value={selected.name}
-          onChange={(e) =>
-            onChange({
-              ...library,
-              menus: library.menus.map((m) => (m === selected ? { ...m, name: e.target.value } : m)),
-            })
-          }
-        />
-      </label>
-      <div className="row">
-        <button onClick={() => setAdding(true)}>+ New menu</button>
-        <button className="quiet" disabled={library.menus.length < 2} onClick={remove}>
-          Delete menu
-        </button>
-      </div>
-      {adding && <NewMenuDialog onCreate={add} onCancel={() => setAdding(false)} />}
+          <button className="primary" onClick={() => setDialog('new')}>
+            + New menu
+          </button>
+          <button className="quiet" onClick={close}>
+            Cancel
+          </button>
+        </Modal>
+      )}
+
+      {dialog === 'new' && <NewMenuDialog onCreate={add} onCancel={closeIf('new')} />}
     </div>
   );
 }

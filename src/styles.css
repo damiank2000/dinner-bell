@@ -95,3 +95,9 @@ button[aria-pressed=true]:not(.gantt-bar) { background: var(--accent); color: va
 .saved { padding: .4rem 0; border-bottom: 1px solid var(--line); }
 section.card h2 { margin-top: 0; }
 input[type=file] { padding: .6rem; }
+.menu-bar { display: flex; align-items: center; gap: .5rem; margin: .5rem 0; }
+.menu-bar h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
+button.icon { display: grid; place-items: center; width: 2.75rem; padding: 0; flex-shrink: 0; margin: 0; }
+.menu-choice { display: flex; gap: .5rem; align-items: center; }
+.menu-choice button:first-child { flex: 1; text-align: left; }
+.menu-choice button[aria-current=true] { border: 2px solid var(--strong); }
