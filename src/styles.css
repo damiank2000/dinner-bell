@@ -58,3 +58,5 @@ dialog .field { margin-bottom: .9rem; }
 .themes label { display: flex; align-items: center; gap: .5rem; min-height: 3rem; border: 2px solid; border-radius: .6rem; padding: .5rem; cursor: pointer; }
 .themes input { width: 1.2rem; height: 1.2rem; min-height: 0; flex-shrink: 0; margin: 0; }
 .swatch { flex-shrink: 0; width: 1.1rem; height: 1.1rem; border-radius: 50%; }
+.review { padding-left: 1.25rem; }
+.review li { padding: .35rem 0; }

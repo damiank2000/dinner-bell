@@ -15,6 +15,8 @@ export function NumberInput(props: { value: number; min: number; max: number; on
         const n = Number(e.target.value);
         if (e.target.value !== '' && Number.isInteger(n) && n >= props.min && n <= props.max) props.onChange(n);
       }}
+      // Typing replaces the number that's there.
+      onFocus={(e) => e.target.select()}
       onBlur={() => setDraft(null)}
     />
   );

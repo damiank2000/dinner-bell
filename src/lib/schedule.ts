@@ -72,17 +72,29 @@ function bookAppliance(booked: Task[], task: Task, appliance: Appliance, slot?: 
 }
 
 /** Books the appliance and cook for one task, or returns null if there is no room. */
-function reserve(booked: Task[], task: Task, kitchen: Kitchen, keep?: Task): Task | null {
+function reserve(booked: Task[], task: Task, kitchen: Kitchen, keep?: Task, wanted?: string): Task | null {
   const { start, end, step } = task;
   if (step.handsOn && booked.some((t) => t.step.handsOn && overlaps(t, start, end))) return null;
   if (step.appliance === 'none') return task;
 
   for (const appliance of kitchen) {
-    if (appliance.type !== step.appliance || (keep && appliance.id !== keep.applianceId)) continue;
-    const result = bookAppliance(booked, task, appliance, keep?.slot);
+    if (appliance.type !== step.appliance) continue;
+    const only = wanted ?? keep?.applianceId;
+    if (only && appliance.id !== only) continue;
+    const result = bookAppliance(booked, task, appliance, keep?.applianceId === appliance.id ? keep.slot : undefined);
     if (result) return result;
   }
   return null;
+}
+
+/**
+ * The appliance a step is tied to, either itself or through a step it runs on from.
+ * A choice that's no longer in the kitchen is ignored.
+ */
+function wantedAppliance(step: Step, block: Step[], kitchen: Kitchen): string | undefined {
+  const exists = (s: Step) => kitchen.some((a) => a.id === s.applianceId && a.type === s.appliance);
+  if (exists(step)) return step.applianceId;
+  return block.find((s) => s.appliance === step.appliance && exists(s))?.applianceId;
 }
 
 /** Finds the latest slot for a block that ends no later than the deadline. */
@@ -97,6 +109,7 @@ function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitch
         kitchen,
         // Food stays in the same oven or drawer for steps that run on from each other.
         [...placed].reverse().find((t) => t.step.appliance === step.appliance),
+        wantedAppliance(step, block.steps, kitchen),
       );
       if (!task) break;
       placed.push(task);
@@ -141,6 +154,9 @@ export function buildPlan(dishes: Dish[], kitchen: Kitchen): Plan {
   }
 
   for (const { dish } of queue) {
+    if (dish.steps.some((s) => s.applianceId && !kitchen.some((a) => a.id === s.applianceId && a.type === s.appliance))) {
+      warnings.push(`${dish.name}: the appliance chosen for it isn't in your kitchen any more, so another may be used.`);
+    }
     const ends = booked.filter((t) => t.dishId === dish.id).map((t) => t.end);
     const early = ends.length ? -Math.max(...ends) : 0;
     if (early > EARLY_WARNING_MINUTES) {

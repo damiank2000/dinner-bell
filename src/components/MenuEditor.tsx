@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { christmasMenu } from '../lib/christmas';
 import { APPLIANCE_TYPES } from '../lib/kitchen';
 import { newId } from '../lib/menus';
-import type { Dish, Menu, Method, Step } from '../types';
+import type { Dish, Kitchen, Menu, Method, Step } from '../types';
+import { NewDishDialog } from './NewDishDialog';
 import { NumberInput } from './NumberInput';
 
 const METHODS: [Method, string][] = [
@@ -11,7 +13,14 @@ const METHODS: [Method, string][] = [
 
 const newStep = (): Step => ({ id: newId(), name: 'New step', minutes: 10, handsOn: false, appliance: 'none' });
 
-export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu) => void }) {
+interface Props {
+  menu: Menu;
+  kitchen: Kitchen;
+  onChange: (m: Menu) => void;
+}
+
+export function MenuEditor({ menu, kitchen, onChange }: Props) {
+  const [adding, setAdding] = useState(false);
   const setDishes = (dishes: Dish[]) => onChange({ ...menu, dishes });
   const setDish = (dish: Dish) => setDishes(menu.dishes.map((d) => (d.id === dish.id ? dish : d)));
 
@@ -34,6 +43,7 @@ export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu)
         <DishCard
           key={dish.id}
           dish={dish}
+          kitchen={kitchen}
           onChange={setDish}
           onRemove={() => {
             if (confirm(`Remove ${dish.name}?`)) setDishes(menu.dishes.filter((d) => d.id !== dish.id));
@@ -41,9 +51,19 @@ export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu)
         />
       ))}
 
-      <button onClick={() => setDishes([...menu.dishes, { id: newId(), name: 'New dish', steps: [newStep()] }])}>
+      <button className="primary" onClick={() => setAdding(true)}>
         + Add a dish
       </button>
+      {adding && (
+        <NewDishDialog
+          kitchen={kitchen}
+          onAdd={(dish) => {
+            setDishes([...menu.dishes, dish]);
+            setAdding(false);
+          }}
+          onCancel={() => setAdding(false)}
+        />
+      )}
       <button
         className="quiet"
         onClick={() => confirm('Replace this menu\'s dishes and serving time with the Christmas starter?') && onChange(christmasMenu())}
@@ -54,7 +74,14 @@ export function MenuEditor({ menu, onChange }: { menu: Menu; onChange: (m: Menu)
   );
 }
 
-function DishCard({ dish, onChange, onRemove }: { dish: Dish; onChange: (d: Dish) => void; onRemove: () => void }) {
+interface CardProps {
+  dish: Dish;
+  kitchen: Kitchen;
+  onChange: (d: Dish) => void;
+  onRemove: () => void;
+}
+
+function DishCard({ dish, kitchen, onChange, onRemove }: CardProps) {
   const setSteps = (steps: Step[]) => onChange({ ...dish, steps });
   const move = (from: number, to: number) => {
     const steps = [...dish.steps];
@@ -76,6 +103,7 @@ function DishCard({ dish, onChange, onRemove }: { dish: Dish; onChange: (d: Dish
       {dish.steps.map((step, i) => {
         const set = (patch: Partial<Step>) => setSteps(dish.steps.map((s) => (s === step ? { ...s, ...patch } : s)));
         const hasTemp = step.appliance === 'oven' || step.appliance === 'airfryer';
+        const choices = kitchen.filter((a) => a.type === step.appliance);
         return (
           <fieldset key={step.id}>
             <legend>Step {i + 1}</legend>
@@ -92,7 +120,7 @@ function DishCard({ dish, onChange, onRemove }: { dish: Dish; onChange: (d: Dish
                   onChange={(e) => {
                     const appliance = e.target.value as Method;
                     const needsTemp = appliance === 'oven' || appliance === 'airfryer';
-                    set({ appliance, temp: needsTemp ? (step.temp ?? 180) : undefined });
+                    set({ appliance, applianceId: undefined, temp: needsTemp ? (step.temp ?? 180) : undefined });
                   }}
                 >
                   {METHODS.map(([value, label]) => (
@@ -102,6 +130,19 @@ function DishCard({ dish, onChange, onRemove }: { dish: Dish; onChange: (d: Dish
                   ))}
                 </select>
               </label>
+              {choices.length > 1 && (
+                <label className="field">
+                  Which one
+                  <select value={step.applianceId ?? ''} onChange={(e) => set({ applianceId: e.target.value || undefined })}>
+                    <option value="">Any</option>
+                    {choices.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {hasTemp && (
                 <label className="field">
                   °C

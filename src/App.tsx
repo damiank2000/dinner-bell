@@ -61,7 +61,7 @@ export function App() {
       ) : tab === 'menu' ? (
         <>
           <MenuPicker library={library} onChange={setLibrary} />
-          <MenuEditor key={library.current} menu={menu} onChange={setMenu} />
+          <MenuEditor key={library.current} menu={menu} kitchen={kitchen} onChange={setMenu} />
         </>
       ) : (
         <PlanView

@@ -24,6 +24,8 @@ export interface Step {
   /** Needs the cook's attention for the whole duration. */
   handsOn: boolean;
   appliance: Method;
+  /** A particular appliance it has to go in. Otherwise any of the right type. */
+  applianceId?: string;
   /** °C, for oven and air fryer steps. */
   temp?: number;
   /** Must start the moment the previous step of this dish ends. */
