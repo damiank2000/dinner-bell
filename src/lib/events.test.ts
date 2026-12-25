@@ -57,3 +57,23 @@ describe('one thing at a time', () => {
     }
   });
 });
+
+describe('dishing up at the end', () => {
+  const meat: Dish = {
+    id: 'meat',
+    name: 'Meat',
+    dishUp: 2,
+    steps: [
+      { id: 'meat-roast', name: 'Roast', minutes: 60, handsOn: false, appliance: 'oven', temp: 180 },
+      { id: 'meat-carve', name: 'Carve', minutes: 10, handsOn: true, appliance: 'none' },
+    ],
+  };
+  const { tasks } = buildPlan([meat, plated('Peas'), plated('Beans')], kitchen);
+  const dishUps = tasks.filter((t) => t.step.id.endsWith(':dishup')).sort((a, b) => a.start - b.start);
+
+  it('runs as one job that ends at serving, after the carving', () => {
+    expect(dishUps.map((t) => [t.start + 0, t.end + 0])).toEqual([[-4, -2], [-2, -1], [-1, 0]]);
+    expect(dishUps[0].dishId).toBe('meat');
+    expect(tasks.find((t) => t.step.id === 'meat-carve')!.end).toBeLessThanOrEqual(-4);
+  });
+});

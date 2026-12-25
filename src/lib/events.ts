@@ -97,7 +97,7 @@ export function buildEvents(
       at: group[0].start,
       kind: 'start',
       title: `Dish up ${group.length} dishes`,
-      detail: `${minutes} min · ${group.map((t) => t.dishName).join(', ')}`,
+      detail: `About ${minutes} min · ${group.map((t) => t.dishName).join(', ')}`,
       items: group.map((t) => ({ id: `${t.step.id}:plated`, name: t.dishName })),
     });
   }

@@ -219,6 +219,19 @@ export function buildPlan(
     booked.push({ step, dishId: 'to-table', dishName: 'Dinner', start: -toTable, end: 0 });
   }
 
+  // Dishing up is one run of jobs right at the end. The dishes that cook quickest go last, so
+  // they can be cooked closest to serving.
+  const cooking = (dish: Dish) => dish.steps.reduce((sum, s) => sum + s.minutes, 0);
+  let plateBy = -toTable;
+  for (const item of [...queue].sort((a, b) => cooking(a.dish) - cooking(b.dish))) {
+    const last = item.blocks[item.blocks.length - 1];
+    if (!isDishUp(last.steps[0])) continue;
+    const step = item.blocks.pop()!.steps[0];
+    booked.push({ step, dishId: item.dish.id, dishName: item.dish.name, start: plateBy - step.minutes, end: plateBy });
+    plateBy -= step.minutes;
+    item.deadline = plateBy;
+  }
+
   // For each step, the steps of other dishes that are waiting for it.
   const waiting = new Map<string, string[]>();
   for (const { dish, blocks } of queue) {
@@ -288,13 +301,10 @@ export function buildPlan(
     if (dish.steps.some((s) => s.applianceId && !kitchen.some((a) => a.id === s.applianceId && a.type === s.appliance))) {
       warnings.push(`${dish.name}: the appliance chosen for it isn't in your kitchen any more, so another may be used.`);
     }
-    // Food can't all be dished up at once, so compare when it's cooked with when its own turn comes.
+    // Everything is dished up in one go, so compare when it's cooked with when that starts.
     const own = booked.filter((t) => t.dishId === dish.id);
-    const dishing = own.find((t) => t.step.id === `${dish.id}:dishup`);
-    const cooked = own.filter((t) => t !== dishing).map((t) => t.end);
-    const dishingTotal = dishes.reduce((sum, d) => sum + (d.dishUp ?? 0), 0);
-    const due = dishing ? dishing.start : -toTable - dishingTotal;
-    const early = cooked.length ? due - Math.max(...cooked) : 0;
+    const cooked = own.filter((t) => !isDishUp(t.step)).map((t) => t.end);
+    const early = cooked.length ? plateBy - Math.max(...cooked) : 0;
     if (early > EARLY_WARNING_MINUTES) {
       warnings.push(`${dish.name} will be ready ${early} min early to fit everything else in. Plan to keep it warm.`);
     }

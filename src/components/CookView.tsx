@@ -3,6 +3,7 @@ import { alertCook, audioReady, repeatMs, unlockAudio, useWakeLock } from '../li
 import { buildEvents } from '../lib/events';
 import { clock, countdown } from '../lib/format';
 import { placeLabel } from '../lib/kitchen';
+import { isDishUp } from '../lib/schedule';
 import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
 import { canSpeak, spokenText, stopSpeaking } from '../lib/speech';
 import { Timeline } from './Timeline';
@@ -40,7 +41,11 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
   const remaining = events.filter((e) => e.at > now && !acked.has(e.id));
   const upcoming = showAll ? remaining : remaining.slice(0, NEXT_COUNT);
   const ticked = events.filter((e) => acked.has(e.id));
-  const running = session.tasks.filter((t) => t.start <= now && now < t.end);
+  const running = session.tasks.filter((t) => !isDishUp(t.step) && t.start <= now && now < t.end);
+  // Dishing up is shown as one job, from the first dish to the last.
+  const dishUps = session.tasks.filter((t) => isDishUp(t.step));
+  const lastDishUp = dishUps.reduce<(typeof dishUps)[number] | undefined>((a, b) => (a && a.end > b.end ? a : b), undefined);
+  const dishingUp = lastDishUp && dishUps.some((t) => t.start <= now) && now < lastDishUp.end ? lastDishUp : undefined;
   const finished = events.every((e) => acked.has(e.id));
 
   // Ring until every due action is ticked off.
@@ -93,7 +98,7 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
             <div key={e.id} className="card alarm">
               <time>{clock(e.at)}</time>
               <strong>{e.title}</strong>
-              <small>{e.items ? 'Tick each one as you go' : e.detail}</small>
+              <small>{e.items ? `${e.detail.split(' · ')[0]}. Tick each one as you go.` : e.detail}</small>
               {e.items?.map((item) => (
                 <label key={item.id} className="check">
                   <input
@@ -165,7 +170,7 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
         </details>
       )}
 
-      {running.length > 0 && (
+      {(running.length > 0 || dishingUp) && (
         <section>
           <h2>On the go</h2>
           {running.map((t) => (
@@ -179,6 +184,15 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
               <button onClick={() => onChange(extendTask(session, t.step.id, 5))}>+5 min</button>
             </div>
           ))}
+          {dishingUp && (
+            <div className="card running">
+              <div>
+                <strong>Dishing up</strong>
+                <small>{countdown(dishingUp.end - now)} left</small>
+              </div>
+              <button onClick={() => onChange(extendTask(session, dishingUp.step.id, 5))}>+5 min</button>
+            </div>
+          )}
         </section>
       )}
 

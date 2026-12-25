@@ -62,6 +62,7 @@ Playwright and Chromium are preinstalled in Claude's cloud environment (don't in
 - Spacing is a preference: `place` moves a block up to 8 minutes (prep 90) earlier so that starting it or taking it
   off doesn't coincide with another dish's job (`attention`). If it can't, it keeps the latest slot; making this a
   hard rule pushed quick dishes hours early. Dishing up is left out.
+- Dish-up jobs are booked first, as one run ending at serving (before `toTable`), quickest-cooking dishes last.
 - `events.ts` announces back-to-back dish-up jobs as one checklist, and brings preheats forward to a free moment.
 - Run-on steps stay in the same oven or drawer. `fill` tries the other appliances if a later step won't fit.
 - `after` makes a step wait for another dish's step. Circular waits are dropped with a warning.
