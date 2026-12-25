@@ -93,7 +93,17 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
             <div key={e.id} className="card alarm">
               <time>{clock(e.at)}</time>
               <strong>{e.title}</strong>
-              <small>{e.detail}</small>
+              <small>{e.items ? 'Tick each one as you go' : e.detail}</small>
+              {e.items?.map((item) => (
+                <label key={item.id} className="check">
+                  <input
+                    type="checkbox"
+                    checked={acked.has(item.id)}
+                    onChange={(event) => (event.target.checked ? ack(item.id) : undo(item.id))}
+                  />
+                  {item.name}
+                </label>
+              ))}
               <button className="primary" onClick={() => ack(e.id)}>
                 Done
               </button>

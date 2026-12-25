@@ -15,6 +15,12 @@ interface Block {
 
 const SEARCH_LIMIT = 36 * 60;
 const EARLY_WARNING_MINUTES = 15;
+/** How long putting something in, taking it off or changing a setting occupies the cook. */
+export const ATTENTION_MINUTES = 2;
+/** The furthest a job is brought forward to keep it apart from another. */
+const SPACING_LIMIT = 8;
+/** Chopping and mixing does no harm done early, so it can move a lot further. */
+const PREP_SPACING_LIMIT = 90;
 
 const handsOnStep = (id: string, name: string, minutes: number): Step => ({
   id,
@@ -59,6 +65,34 @@ export const prepSteps = (dish: Dish): Step[] =>
     .flatMap((b) => b.steps);
 
 const overlaps = (a: Task, start: number, end: number) => a.start < end && start < a.end;
+
+export const isDishUp = (step: Step) => step.id.endsWith(':dishup');
+
+/**
+ * When a task needs the cook: all of a hands-on job, otherwise a moment to start it and,
+ * unless the dish carries straight on, another to take it off the heat.
+ */
+export function attention(task: Task, followed: boolean): { from: number; to: number }[] {
+  const { start, end, step } = task;
+  if (step.handsOn) return [{ from: start, to: end }];
+  const windows = [{ from: start, to: start + ATTENTION_MINUTES }];
+  if (!followed && step.appliance !== 'none') windows.push({ from: end, to: end + ATTENTION_MINUTES });
+  return windows;
+}
+
+/**
+ * Whether these tasks would want the cook at the same moment as another dish does. Dishing up
+ * is left out: it's one long job that there's room to step away from.
+ */
+function clashes(booked: Task[], placed: Task[]): boolean {
+  const all = [...booked, ...placed];
+  const windows = (t: Task) =>
+    isDishUp(t.step)
+      ? []
+      : attention(t, all.some((o) => o.dishId === t.dishId && o !== t && o.start === t.end));
+  const others = booked.filter((t) => t.dishId !== placed[0].dishId).flatMap(windows);
+  return placed.flatMap(windows).some((w) => others.some((o) => w.from < o.to && o.from < w.to));
+}
 
 /** Highest number of tasks running at once within [start, end). */
 function peak(tasks: Task[], start: number, end: number): number {
@@ -146,13 +180,21 @@ function fill(booked: Task[], dish: Dish, block: Block, kitchen: Kitchen, start:
   return null;
 }
 
-/** Finds the latest slot for a block that ends no later than the deadline. */
+/**
+ * Finds the latest slot for a block that ends no later than the deadline, moving it a bit
+ * earlier if that gives the cook one thing to do at a time.
+ */
 function place(booked: Task[], dish: Dish, block: Block, deadline: number, kitchen: Kitchen): Task[] | null {
+  let latest: Task[] | null = null;
   for (let end = deadline; end >= deadline - SEARCH_LIMIT; end--) {
+    if (latest && end < latest[latest.length - 1].end - (block.prep ? PREP_SPACING_LIMIT : SPACING_LIMIT)) break;
     const tasks = fill(booked, dish, block, kitchen, end - block.minutes, []);
-    if (tasks) return tasks;
+    if (!tasks) continue;
+    if (!clashes(booked, tasks)) return tasks;
+    latest ??= tasks;
   }
-  return null;
+  // Too crowded to have a moment to itself, so keep the food hot rather than cook it early.
+  return latest;
 }
 
 /**

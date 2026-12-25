@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import type { Dish } from '../types';
+import { christmasMenu } from './christmas';
+import { buildEvents } from './events';
+import { buildKitchen } from './kitchen';
+import { attention, buildPlan } from './schedule';
+
+const kitchen = buildKitchen();
+
+const plated = (name: string): Dish => ({
+  id: name,
+  name,
+  dishUp: 1,
+  steps: [{ id: `${name}-boil`, name: 'Boil', minutes: 10, handsOn: false, appliance: 'hob' }],
+});
+
+describe('dishing up', () => {
+  const { tasks } = buildPlan([plated('Carrots'), plated('Peas'), plated('Beans')], kitchen);
+  const events = buildEvents(tasks, 0, kitchen, 1);
+
+  it('announces jobs that run together as one, with each dish to tick', () => {
+    const combined = events.filter((e) => e.items);
+    expect(combined).toHaveLength(1);
+    expect(combined[0].title).toBe('Dish up 3 dishes');
+    expect(combined[0].items!.map((i) => i.name).sort()).toEqual(['Beans', 'Carrots', 'Peas']);
+    expect(events.filter((e) => e.kind === 'start' && e.title.endsWith('Dish up'))).toHaveLength(0);
+  });
+
+  it('leaves a single dish as it was', () => {
+    const one = buildEvents(buildPlan([plated('Peas')], kitchen).tasks, 0, kitchen, 1);
+    expect(one.map((e) => e.title)).toContain('Peas: Dish up');
+  });
+});
+
+describe('one thing at a time', () => {
+  const boil = (name: string): Dish => ({
+    id: name,
+    name,
+    steps: [{ id: `${name}-boil`, name: 'Boil', minutes: 10, handsOn: false, appliance: 'hob' }],
+  });
+
+  it('staggers two pans that would otherwise go on together', () => {
+    const { tasks, warnings } = buildPlan([boil('Carrots'), boil('Peas')], kitchen);
+    expect(warnings).toEqual([]);
+    const moments = tasks.flatMap((t) => attention(t, false)).sort((a, b) => a.from - b.from);
+    moments.slice(1).forEach((m, i) => expect(m.from).toBeGreaterThanOrEqual(moments[i].to));
+  });
+
+  it('gives each preheat its own moment where there is one', () => {
+    const { tasks } = buildPlan(christmasMenu().dishes, kitchen);
+    const events = buildEvents(tasks, 0, kitchen, 1);
+    for (const heat of events.filter((e) => e.kind === 'heat')) {
+      const step = heat.id.replace(':heat', ':start');
+      // A change of setting as one step runs into the next is a single moment.
+      if (events.find((e) => e.id === step)!.at === heat.at) continue;
+      expect(events.filter((e) => e.kind === 'start' && e.at === heat.at)).toEqual([]);
+    }
+  });
+});
