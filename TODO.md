@@ -22,6 +22,12 @@
 - [x] **Spoken alerts:** text to speech reads out what to do when an alert goes off.
 - [ ] **Snooze a reminder:** quieten an alert and have it come back in 5 minutes.
 
+## Feedback from Christmas Day 2026
+
+- [ ] **Alarms going off together:** several at once didn't work. Details to be agreed.
+- [ ] **Calmer alerts:** the bell and voice repeating felt urgent and stressful, so alert less often.
+- [ ] **Busy times:** show when the cook will be busiest, perhaps as a graph.
+
 ## Ideas offered, not agreed
 
 - **Fill quiet spells:** pull unticked prep earlier when the cook is idle, for example early in the beef's roast.
