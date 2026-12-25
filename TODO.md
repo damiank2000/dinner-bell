@@ -1,10 +1,28 @@
 # To do
 
+Items 1 to 5 came from cooking Christmas dinner 2026.
+
+## Next, in priority order
+
+1. **Too much at once (scheduling):** two things due together left the cook torn. The scheduler only keeps
+  `handsOn` steps apart; putting food in, taking it off and setting an oven take no time in the plan, so they pile up.
+2. **Just in time dishes:** mark a dish, such as gravy, to be ready right at the end. The plan had it made
+  half an hour early, so it was ignored and done last. Find out why the plan put it there.
+3. **Calmer alerts:** the bell and voice repeating felt urgent and stressful, so alert less often.
+4. **Snooze a reminder:** quieten an alert and have it come back in 5 minutes.
+5. **Busy times:** show when the cook will be busiest, perhaps as a graph.
+6. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
+
+## Ideas offered, not agreed
+
+- **Fill quiet spells:** pull unticked prep earlier when the cook is idle, for example early in the beef's roast.
+
+## Done
+
 - [x] **New menu wizard:** "New menu" opens a modal asking for the menu name and serving time.
 - [x] **New dish wizard:** a modal for adding a food item, with stages and a choice of appliance.
 - [x] **Timeline:** a Gantt-style chart showing when everything is due to happen.
 - [x] **Kitchen colour scheme:** light, with pastels.
-- [ ] **Fixes from the first real cook:** what needed manual intervention. Details to be agreed.
 - [x] **Configurable appliances:** a list of my own cooking appliances, each with its own capacity, for example oven 1 with 2 shelves and oven 2 with 4.
 - [x] **Settings page:** shows the current version number and when it was deployed.
 - [x] **Preheating:** show "oven on" and "start cooking" times separately, with an option for an oven that's already on.
@@ -18,19 +36,4 @@
 - [x] **Appliance view:** what each shelf, burner and drawer is doing over time.
 - [x] **Choosing prep:** do all of it, or just chosen jobs, before cooking starts.
 - [x] **Tidier editing:** pencil buttons to rename menus, dishes and steps; collapsible steps.
-- [ ] **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
 - [x] **Spoken alerts:** text to speech reads out what to do when an alert goes off.
-- [ ] **Snooze a reminder:** quieten an alert and have it come back in 5 minutes.
-
-## Feedback from Christmas Day 2026
-
-- [ ] **Too much at once (scheduling):** two things due together left the cook torn. The scheduler only keeps
-  `handsOn` steps apart; putting food in, taking it off and setting an oven take no time in the plan, so they pile up.
-- [ ] **Just in time dishes:** mark a dish, such as gravy, to be ready right at the end. The plan had it made
-  half an hour early, so it was ignored and done last. Find out why the plan put it there.
-- [ ] **Calmer alerts:** the bell and voice repeating felt urgent and stressful, so alert less often.
-- [ ] **Busy times:** show when the cook will be busiest, perhaps as a graph.
-
-## Ideas offered, not agreed
-
-- **Fill quiet spells:** pull unticked prep earlier when the cook is idle, for example early in the beef's roast.
