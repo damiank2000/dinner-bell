@@ -26,6 +26,8 @@
 
 - [ ] **Too much at once (scheduling):** two things due together left the cook torn. The scheduler only keeps
   `handsOn` steps apart; putting food in, taking it off and setting an oven take no time in the plan, so they pile up.
+- [ ] **Just in time dishes:** mark a dish, such as gravy, to be ready right at the end. The plan had it made
+  half an hour early, so it was ignored and done last. Find out why the plan put it there.
 - [ ] **Calmer alerts:** the bell and voice repeating felt urgent and stressful, so alert less often.
 - [ ] **Busy times:** show when the cook will be busiest, perhaps as a graph.
 
