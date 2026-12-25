@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { speak, speakingMs, unlockSpeech } from './speech';
 
 let audio: AudioContext | null = null;
 
@@ -9,6 +10,7 @@ export function unlockAudio(): void {
   if (session) session.type = 'playback';
   audio ??= new AudioContext();
   void audio.resume();
+  unlockSpeech();
 }
 
 export const audioReady = () => audio?.state === 'running';
@@ -30,6 +32,19 @@ export function ringBell(): void {
     }
   }
 }
+
+/** The bell takes this long, so speech starts afterwards. */
+const BELL_MS = 1600;
+
+/** Rings, then says the text if there is any. Returns a function that cancels what's still to come. */
+export function alertCook(text: string): () => void {
+  ringBell();
+  const timer = text ? setTimeout(speak, BELL_MS, text) : undefined;
+  return () => clearTimeout(timer);
+}
+
+/** How long to leave before alerting again. */
+export const repeatMs = (text: string) => Math.max(5000, text ? BELL_MS + speakingMs(text) + 1500 : 0);
 
 export type WakeState = 'on' | 'off' | 'unsupported';
 

@@ -34,6 +34,7 @@ export function App() {
   const [kitchen, setKitchen] = useStored<Kitchen>('dinner-bell:kitchen', savedKitchen);
   const [savedDishes, setSavedDishes] = useStored<Dish[]>('dinner-bell:dishes', () => []);
   const [themeId, setThemeId] = useStored<string>('dinner-bell:theme', () => 'oat');
+  const [spoken, setSpoken] = useStored<boolean>('dinner-bell:speak', () => true);
   useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
   const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen' | 'settings'>('menu');
   const plan = useMemo(
@@ -57,9 +58,17 @@ export function App() {
       </header>
 
       {session ? (
-        <CookView session={session} onChange={setSession} onStop={() => setSession(null)} />
+        <CookView
+          session={session}
+          onChange={setSession}
+          onStop={() => setSession(null)}
+          spoken={spoken}
+          onSpokenChange={setSpoken}
+        />
       ) : tab === 'settings' ? (
         <SettingsPage
+          spoken={spoken}
+          onSpokenChange={setSpoken}
           data={{ library, kitchen, savedDishes, theme: themeId }}
           onImport={(data) => {
             setLibrary(data.library);

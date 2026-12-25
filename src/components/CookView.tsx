@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { audioReady, ringBell, unlockAudio, useWakeLock } from '../lib/device';
+import { alertCook, audioReady, repeatMs, unlockAudio, useWakeLock } from '../lib/device';
 import { buildEvents } from '../lib/events';
 import { clock, countdown } from '../lib/format';
 import { placeLabel } from '../lib/kitchen';
 import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
+import { canSpeak, spokenText, stopSpeaking } from '../lib/speech';
 import { Timeline } from './Timeline';
 
 const NEXT_COUNT = 5;
@@ -12,9 +13,12 @@ interface Props {
   session: Session;
   onChange: (s: Session) => void;
   onStop: () => void;
+  /** Read alerts out as well as ringing. */
+  spoken: boolean;
+  onSpokenChange: (spoken: boolean) => void;
 }
 
-export function CookView({ session, onChange, onStop }: Props) {
+export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: Props) {
   const wake = useWakeLock();
   const [now, setNow] = useState(Date.now);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -41,12 +45,20 @@ export function CookView({ session, onChange, onStop }: Props) {
 
   // Ring until every due action is ticked off.
   const dueKey = due.map((e) => e.id).join();
+  const words = spoken && dueKey ? spokenText(due.map((e) => e.title)) : '';
   useEffect(() => {
     if (!dueKey) return;
-    ringBell();
-    const timer = setInterval(ringBell, 5000);
-    return () => clearInterval(timer);
-  }, [dueKey]);
+    let cancel = alertCook(words);
+    const timer = setInterval(() => {
+      cancel();
+      cancel = alertCook(words);
+    }, repeatMs(words));
+    return () => {
+      clearInterval(timer);
+      cancel();
+      stopSpeaking();
+    };
+  }, [dueKey, words]);
 
   const ack = (id: string) => onChange({ ...session, acked: [...session.acked, id] });
   const undo = (id: string) => onChange({ ...session, acked: session.acked.filter((a) => a !== id) });
@@ -178,12 +190,18 @@ export function CookView({ session, onChange, onStop }: Props) {
         <button
           onClick={() => {
             unlockAudio();
-            setTimeout(ringBell, 200);
+            setTimeout(alertCook, 200, spoken ? spokenText(['Roast potatoes: turn them over']) : '');
           }}
         >
           Test the bell
         </button>
       </div>
+      {canSpeak() && (
+        <label className="check">
+          <input type="checkbox" checked={spoken} onChange={(e) => onSpokenChange(e.target.checked)} />
+          Read alerts aloud
+        </label>
+      )}
       <p className="note">Keep Dinner Bell open on screen and plugged in. It can't ring if you switch apps or lock the phone.</p>
       <button
         className="quiet"

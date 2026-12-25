@@ -19,7 +19,7 @@
 - [x] **Choosing prep:** do all of it, or just chosen jobs, before cooking starts.
 - [x] **Tidier editing:** pencil buttons to rename menus, dishes and steps; collapsible steps.
 - [ ] **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
-- [ ] **Spoken alerts:** text to speech reads out what to do when an alert goes off.
+- [x] **Spoken alerts:** text to speech reads out what to do when an alert goes off.
 
 ## Ideas offered, not agreed
 
