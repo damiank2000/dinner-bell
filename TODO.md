@@ -24,7 +24,8 @@
 
 ## Feedback from Christmas Day 2026
 
-- [ ] **Alarms going off together:** several at once didn't work. Details to be agreed.
+- [ ] **Too much at once (scheduling):** two things due together left the cook torn. The scheduler only keeps
+  `handsOn` steps apart; putting food in, taking it off and setting an oven take no time in the plan, so they pile up.
 - [ ] **Calmer alerts:** the bell and voice repeating felt urgent and stressful, so alert less often.
 - [ ] **Busy times:** show when the cook will be busiest, perhaps as a graph.
 
