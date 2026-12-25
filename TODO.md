@@ -11,3 +11,14 @@
 - [x] **Themes:** configurable colour schemes to match my kitchen.
 - [x] **Saved dishes:** reuse a dish, such as roast potatoes, in a new menu without entering it again.
 - [x] **Keeping data safe:** import and export of menus, saved dishes, kitchen and theme.
+- [x] **Step links:** a step can wait for another dish's step, such as gravy for the potato water.
+- [x] **Dishing up:** time to dish up each dish, and to get the meal to the table.
+- [x] **Ticking off:** mark work done early, before or during cooking.
+- [x] **More cooking methods:** sauté, stir fry and deep fry.
+- [x] **Appliance view:** what each shelf, burner and drawer is doing over time.
+- [x] **Choosing prep:** do all of it, or just chosen jobs, before cooking starts.
+- [x] **Tidier editing:** pencil buttons to rename menus, dishes and steps; collapsible steps.
+
+## Ideas offered, not agreed
+
+- **Fill quiet spells:** pull unticked prep earlier when the cook is idle, for example early in the beef's roast.
