@@ -6,8 +6,11 @@ Items 1 to 5 came from cooking Christmas dinner 2026.
 
 1. **Too much at once (scheduling):** two things due together left the cook torn. The scheduler only keeps
   `handsOn` steps apart; putting food in, taking it off and setting an oven take no time in the plan, so they pile up.
+  On the real menu (15 dishes) there was also a "Dish up" alert about every minute for the last half hour, so
+  consider one combined dishing-up job.
 2. **Just in time dishes:** mark a dish, such as gravy, to be ready right at the end. The plan had it made
-  half an hour early, so it was ignored and done last. Find out why the plan put it there.
+  half an hour early, so it was ignored and done last. Cause: dishing up is one job per dish, and the dishes with
+  the longest total time get the latest slots, so a short dish like gravy is dished up, and therefore cooked, early.
 3. **Calmer alerts:** the bell and voice repeating felt urgent and stressful, so alert less often.
 4. **Snooze a reminder:** quieten an alert and have it come back in 5 minutes.
 5. **Busy times:** show when the cook will be busiest, perhaps as a graph.
