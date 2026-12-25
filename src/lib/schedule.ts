@@ -15,6 +15,8 @@ interface Block {
 
 const SEARCH_LIMIT = 36 * 60;
 const EARLY_WARNING_MINUTES = 15;
+/** Dishes wanted just in time are worth mentioning much sooner. */
+const JUST_IN_TIME_WARNING_MINUTES = 5;
 /** How long putting something in, taking it off or changing a setting occupies the cook. */
 export const ATTENTION_MINUTES = 2;
 /** The furthest a job is brought forward to keep it apart from another. */
@@ -219,18 +221,23 @@ export function buildPlan(
     booked.push({ step, dishId: 'to-table', dishName: 'Dinner', start: -toTable, end: 0 });
   }
 
-  // Dishing up is one run of jobs right at the end. The dishes that cook quickest go last, so
-  // they can be cooked closest to serving.
+  /** Dishes with dishing up still to book, the ones that cook quickest last in line. */
   const cooking = (dish: Dish) => dish.steps.reduce((sum, s) => sum + s.minutes, 0);
-  let plateBy = -toTable;
-  for (const item of [...queue].sort((a, b) => cooking(a.dish) - cooking(b.dish))) {
-    const last = item.blocks[item.blocks.length - 1];
-    if (!isDishUp(last.steps[0])) continue;
-    const step = item.blocks.pop()!.steps[0];
-    booked.push({ step, dishId: item.dish.id, dishName: item.dish.name, start: plateBy - step.minutes, end: plateBy });
-    plateBy -= step.minutes;
-    item.deadline = plateBy;
-  }
+  const plating = (justInTime: boolean) =>
+    queue
+      .filter((q) => !!q.dish.justInTime === justInTime && q.blocks.length && isDishUp(q.blocks[q.blocks.length - 1].steps[0]))
+      .sort((a, b) => cooking(a.dish) - cooking(b.dish));
+
+  /** Books their dishing up as one run ending at `end`, and returns when it starts. */
+  const plate = (justInTime: boolean, end: number) => {
+    for (const item of plating(justInTime)) {
+      const step = item.blocks.pop()!.steps[0];
+      const task = { step, dishId: item.dish.id, dishName: item.dish.name, start: end - step.minutes, end };
+      booked.push(justInTime ? { ...task, justInTime } : task);
+      end = item.deadline = task.start;
+    }
+    return end;
+  };
 
   // For each step, the steps of other dishes that are waiting for it.
   const waiting = new Map<string, string[]>();
@@ -267,45 +274,64 @@ export function buildPlan(
     return limit;
   };
 
-  while (queue.some((q) => q.blocks.length > 0)) {
-    // Dishes that wait on each other would never get a turn, so give up on the links.
-    if (queue.every((q) => !q.blocks.length || latestEnd(q.blocks[q.blocks.length - 1], q.deadline) === null)) {
-      const stuck = queue.filter((q) => q.blocks.length).map((q) => q.dish.name);
-      warnings.push(`${stuck.join(' and ')} are waiting on each other, so the “waits for” links were ignored.`);
-      waiting.clear();
-    }
-    let best: { item: (typeof queue)[number]; tasks: Task[]; remaining: number } | null = null;
-    for (const item of queue) {
-      const block = item.blocks[item.blocks.length - 1];
-      if (!block) continue;
-      const deadline = latestEnd(block, item.deadline);
-      if (deadline === null) continue;
-      const tasks = place(booked, item.dish, block, deadline, kitchen);
-      if (!tasks) {
-        warnings.push(`${item.dish.name} can't be fitted in. Check Your kitchen has the equipment it needs.`);
-        item.blocks = [];
-        continue;
+  /**
+   * Books blocks, latest first, until there are none left that `wanted` allows and that can
+   * be booked. Dishes that wait on each other never can be.
+   */
+  const bookBlocks = (wanted: (item: (typeof queue)[number]) => boolean) => {
+    for (;;) {
+      let best: { item: (typeof queue)[number]; tasks: Task[]; remaining: number } | null = null;
+      for (const item of queue) {
+        const block = item.blocks[item.blocks.length - 1];
+        if (!block || !wanted(item)) continue;
+        const deadline = latestEnd(block, item.deadline);
+        if (deadline === null) continue;
+        const tasks = place(booked, item.dish, block, deadline, kitchen);
+        if (!tasks) {
+          warnings.push(`${item.dish.name} can't be fitted in. Check Your kitchen has the equipment it needs.`);
+          item.blocks = [];
+          continue;
+        }
+        const remaining = item.blocks.reduce((sum, b) => sum + b.minutes, 0);
+        const end = tasks[tasks.length - 1].end;
+        const bestEnd = best ? best.tasks[best.tasks.length - 1].end : -Infinity;
+        if (end > bestEnd || (end === bestEnd && remaining > best!.remaining)) best = { item, tasks, remaining };
       }
-      const remaining = item.blocks.reduce((sum, b) => sum + b.minutes, 0);
-      const end = tasks[tasks.length - 1].end;
-      const bestEnd = best ? best.tasks[best.tasks.length - 1].end : -Infinity;
-      if (end > bestEnd || (end === bestEnd && remaining > best!.remaining)) best = { item, tasks, remaining };
+      if (!best) return;
+      booked.push(...best.tasks);
+      best.item.blocks.pop();
+      best.item.deadline = best.tasks[0].start;
     }
-    if (!best) break;
-    booked.push(...best.tasks);
-    best.item.blocks.pop();
-    best.item.deadline = best.tasks[0].start;
+  };
+
+  // Dishes served straight away go in first, so they get the last of the time.
+  plate(true, -toTable);
+  bookBlocks((item) => !!item.dish.justInTime && !item.blocks[item.blocks.length - 1].prep);
+
+  // Everything else is dished up in one go, at the latest time the cook's hands are free for it.
+  const total = plating(false).reduce((sum, q) => sum + q.blocks[q.blocks.length - 1].minutes, 0);
+  let plateEnd = -toTable;
+  while (booked.some((t) => t.step.handsOn && overlaps(t, plateEnd - total, plateEnd))) plateEnd--;
+  const plateBy = plate(false, plateEnd);
+
+  bookBlocks(() => true);
+  if (queue.some((q) => q.blocks.length > 0)) {
+    const stuck = queue.filter((q) => q.blocks.length).map((q) => q.dish.name);
+    warnings.push(`${stuck.join(' and ')} are waiting on each other, so the “waits for” links were ignored.`);
+    waiting.clear();
+    bookBlocks(() => true);
   }
 
   for (const { dish } of queue) {
     if (dish.steps.some((s) => s.applianceId && !kitchen.some((a) => a.id === s.applianceId && a.type === s.appliance))) {
       warnings.push(`${dish.name}: the appliance chosen for it isn't in your kitchen any more, so another may be used.`);
     }
-    // Everything is dished up in one go, so compare when it's cooked with when that starts.
+    // Compare when it's cooked with when it's dished up, which for most dishes is all in one go.
     const own = booked.filter((t) => t.dishId === dish.id);
     const cooked = own.filter((t) => !isDishUp(t.step)).map((t) => t.end);
-    const early = cooked.length ? plateBy - Math.max(...cooked) : 0;
-    if (early > EARLY_WARNING_MINUTES) {
+    const due = dish.justInTime ? (own.find((t) => isDishUp(t.step))?.start ?? -toTable) : plateBy;
+    const early = cooked.length ? due - Math.max(...cooked) : 0;
+    if (early > (dish.justInTime ? JUST_IN_TIME_WARNING_MINUTES : EARLY_WARNING_MINUTES)) {
       warnings.push(`${dish.name} will be ready ${early} min early to fit everything else in. Plan to keep it warm.`);
     }
   }

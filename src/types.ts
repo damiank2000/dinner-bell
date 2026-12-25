@@ -42,6 +42,8 @@ export interface Dish {
   steps: Step[];
   /** Minutes to carve, drain or plate it once it's cooked. */
   dishUp?: number;
+  /** Has to be served straight away, so it's cooked last. */
+  justInTime?: boolean;
 }
 
 export interface Menu {
@@ -66,4 +68,6 @@ export interface Task {
   applianceId?: string;
   /** Which drawer, counting from 0, when each has its own temperature. */
   slot?: number;
+  /** Dishing up a dish that's served straight away, so it isn't done with the rest. */
+  justInTime?: boolean;
 }

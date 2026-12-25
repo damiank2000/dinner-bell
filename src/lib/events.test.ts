@@ -77,3 +77,28 @@ describe('dishing up at the end', () => {
     expect(tasks.find((t) => t.step.id === 'meat-carve')!.end).toBeLessThanOrEqual(-4);
   });
 });
+
+describe('dishes served straight away', () => {
+  const gravy: Dish = {
+    id: 'gravy',
+    name: 'Gravy',
+    dishUp: 1,
+    justInTime: true,
+    steps: [{ id: 'gravy-make', name: 'Make', minutes: 5, handsOn: true, appliance: 'none' }],
+  };
+  const { tasks, warnings } = buildPlan([gravy, plated('Peas'), plated('Beans')], kitchen);
+  const get = (id: string) => tasks.find((t) => t.step.id === id)!;
+
+  it('are made after the rest is dished up, and finished as it is served', () => {
+    expect(warnings).toEqual([]);
+    expect(get('gravy:dishup').end).toBeCloseTo(0);
+    expect(get('gravy-make').end).toBe(get('gravy:dishup').start);
+    for (const id of ['Peas:dishup', 'Beans:dishup']) expect(get(id).end).toBeLessThanOrEqual(get('gravy-make').start);
+  });
+
+  it('are announced apart from the others', () => {
+    const titles = buildEvents(tasks, 0, kitchen, 1).map((e) => e.title);
+    expect(titles).toContain('Dish up 2 dishes');
+    expect(titles).toContain('Gravy: Dish up');
+  });
+});

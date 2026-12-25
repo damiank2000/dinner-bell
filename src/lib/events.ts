@@ -87,7 +87,9 @@ export function buildEvents(
   const dishUps: Task[][] = [];
   for (const task of tasks.filter((t) => isDishUp(t.step)).sort((a, b) => a.start - b.start)) {
     const group = dishUps[dishUps.length - 1];
-    if (group && task.start - group[group.length - 1].end <= DISH_UP_GAP_MINUTES * minute) group.push(task);
+    const last = group?.[group.length - 1];
+    if (last && !task.justInTime === !last.justInTime && task.start - last.end <= DISH_UP_GAP_MINUTES * minute)
+      group.push(task);
     else dishUps.push([task]);
   }
   for (const group of dishUps.filter((g) => g.length > 1)) {

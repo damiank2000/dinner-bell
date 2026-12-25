@@ -44,8 +44,10 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
   const running = session.tasks.filter((t) => !isDishUp(t.step) && t.start <= now && now < t.end);
   // Dishing up is shown as one job, from the first dish to the last.
   const dishUps = session.tasks.filter((t) => isDishUp(t.step));
-  const lastDishUp = dishUps.reduce<(typeof dishUps)[number] | undefined>((a, b) => (a && a.end > b.end ? a : b), undefined);
-  const dishingUp = lastDishUp && dishUps.some((t) => t.start <= now) && now < lastDishUp.end ? lastDishUp : undefined;
+  const current = dishUps.find((t) => t.start <= now && now < t.end);
+  const dishingUp = current && dishUps
+    .filter((t) => !t.justInTime === !current.justInTime)
+    .reduce((a, b) => (a.end > b.end ? a : b));
   const finished = events.every((e) => acked.has(e.id));
 
   // Ring until every due action is ticked off.

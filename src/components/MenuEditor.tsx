@@ -108,7 +108,7 @@ function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: 
   };
   const stored = findSaved(saved, dish.name);
   // Ids differ between copies, so compare everything else.
-  const content = (d: Dish) => JSON.stringify([d.dishUp ?? 0, d.steps.map(({ id: _, after: __, ...step }) => step)]);
+  const content = (d: Dish) => JSON.stringify([d.dishUp ?? 0, !!d.justInTime, d.steps.map(({ id: _, after: __, ...step }) => step)]);
   const upToDate = !!stored && content(stored) === content(dish);
   const total = allSteps(dish).reduce((sum, s) => sum + s.minutes, 0);
 
@@ -234,6 +234,14 @@ function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: 
         <label className="field">
           Dishing up minutes (carve, drain, plate)
           <NumberInput value={dish.dishUp ?? 0} min={0} max={120} onChange={(dishUp) => onChange({ ...dish, dishUp })} />
+        </label>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={!!dish.justInTime}
+            onChange={(e) => onChange({ ...dish, justInTime: e.target.checked })}
+          />
+          Serve straight away (cook it last)
         </label>
         <button disabled={upToDate} onClick={onSave}>
           {upToDate ? 'Saved ✓' : stored ? 'Update saved dish' : 'Save this dish'}
