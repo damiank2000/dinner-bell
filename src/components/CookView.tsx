@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react';
-import { alertCook, audioReady, repeatMs, unlockAudio, useWakeLock } from '../lib/device';
+import { useEffect, useRef, useState } from 'react';
+import { alertCook, audioReady, repeatMs, unlockAudio, useWakeLock, type AlertStyle } from '../lib/device';
 import { buildEvents } from '../lib/events';
 import { clock, countdown } from '../lib/format';
 import { placeLabel } from '../lib/kitchen';
 import { isDishUp } from '../lib/schedule';
 import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
 import { canSpeak, spokenText, stopSpeaking } from '../lib/speech';
+import { AlertStylePicker } from './AlertStylePicker';
 import { Timeline } from './Timeline';
 
 const NEXT_COUNT = 5;
@@ -17,9 +18,11 @@ interface Props {
   /** Read alerts out as well as ringing. */
   spoken: boolean;
   onSpokenChange: (spoken: boolean) => void;
+  alertStyle: AlertStyle;
+  onAlertStyleChange: (style: AlertStyle) => void;
 }
 
-export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: Props) {
+export function CookView({ session, onChange, onStop, spoken, onSpokenChange, alertStyle, onAlertStyleChange }: Props) {
   const wake = useWakeLock();
   const [now, setNow] = useState(Date.now);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -50,22 +53,33 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
     .reduce((a, b) => (a.end > b.end ? a : b));
   const finished = events.every((e) => acked.has(e.id));
 
-  // Ring until every due action is ticked off.
   const dueKey = due.map((e) => e.id).join();
+  // Ring until every due action is ticked off. Only something newly due rings at once, so
+  // ticking off one of several doesn't set the bell off again.
   const words = spoken && dueKey ? spokenText(due.map((e) => e.title)) : '';
+  const heard = useRef<string[]>([]);
   useEffect(() => {
-    if (!dueKey) return;
-    let cancel = alertCook(words);
+    const ids = dueKey ? dueKey.split(',') : [];
+    const fresh = ids.some((id) => !heard.current.includes(id));
+    heard.current = ids;
+    if (!ids.length) return;
+    let cancel = fresh ? alertCook(words, alertStyle) : () => {};
     const timer = setInterval(() => {
       cancel();
-      cancel = alertCook(words);
-    }, repeatMs(words));
+      cancel = alertCook(words, alertStyle);
+    }, repeatMs(words, alertStyle));
     return () => {
       clearInterval(timer);
       cancel();
       stopSpeaking();
     };
-  }, [dueKey, words]);
+  }, [dueKey, words, alertStyle]);
+
+  /** Turns sound on from a tap, and sounds the alert so it's heard straight away. */
+  const sound = (text: string) => {
+    unlockAudio();
+    setTimeout(alertCook, 200, text, alertStyle);
+  };
 
   const ack = (id: string) => onChange({ ...session, acked: [...session.acked, id] });
   const undo = (id: string) => onChange({ ...session, acked: session.acked.filter((a) => a !== id) });
@@ -87,7 +101,7 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
           </p>
         )}
         {!audioReady() && (
-          <button className="primary" onClick={unlockAudio}>
+          <button className="primary" onClick={() => sound(words)}>
             Tap to turn sound on
           </button>
         )}
@@ -213,15 +227,11 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange }: 
 
       <div className="row">
         <button onClick={() => onChange(delayAll(session, 5, Date.now()))}>Running late: push back 5 min</button>
-        <button
-          onClick={() => {
-            unlockAudio();
-            setTimeout(alertCook, 200, spoken ? spokenText(['Roast potatoes: turn them over']) : '');
-          }}
-        >
+        <button onClick={() => sound(spoken ? spokenText(['Roast potatoes: turn them over']) : '')}>
           Test the bell
         </button>
       </div>
+      <AlertStylePicker value={alertStyle} onChange={onAlertStyleChange} />
       {canSpeak() && (
         <label className="check">
           <input type="checkbox" checked={spoken} onChange={(e) => onSpokenChange(e.target.checked)} />

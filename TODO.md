@@ -1,16 +1,15 @@
 # To do
 
-Items 1 to 4 came from cooking Christmas dinner 2026.
+Items 1 to 3 came from cooking Christmas dinner 2026.
 
 ## Next, in priority order
 
-1. **Calmer alerts:** the bell and voice repeating felt urgent and stressful, so alert less often.
-2. **Snooze a reminder:** quieten an alert and have it come back in 5 minutes.
-3. **Cook for 5 more minutes:** a button on the "take off the heat" alert that gives the food longer. Not the same as
+1. **Snooze a reminder:** quieten an alert and have it come back in 5 minutes.
+2. **Cook for 5 more minutes:** a button on the "take off the heat" alert that gives the food longer. Not the same as
   snoozing, which only repeats the reminder. "+5 min" under On the go does this, but has gone by the time the alert
   rings.
-4. **Busy times:** show when the cook will be busiest, perhaps as a graph.
-5. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
+3. **Busy times:** show when the cook will be busiest, perhaps as a graph.
+4. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
 
 ## Ideas offered, not agreed
 
@@ -39,3 +38,4 @@ Items 1 to 4 came from cooking Christmas dinner 2026.
 - [x] **Too much at once:** jobs are spaced out where there's room, and dishing up is one job with a checklist. To
   be tried on a real cook; a very full meal still has some clashes.
 - [x] **Just in time dishes:** tick "Serve straight away" on a dish to have it cooked last. To be tried on a real cook.
+- [x] **Calmer alerts:** gentle, normal (default) or insistent, chosen in Settings or while cooking.

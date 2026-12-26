@@ -76,7 +76,7 @@ Playwright and Chromium are preinstalled in Claude's cloud environment (don't in
 ## Things to remember
 
 - Data lives only in the owner's browser (`localStorage`: `dinner-bell:menus`, `kitchen`, `session`, `dishes`,
-  `theme`, `speak`; `menu` is the old format). Never break what's stored: new fields must be optional, or migrated.
+  `theme`, `speak`, `alerts`; `menu` is the old format). Never break what's stored: new fields must be optional, or migrated.
 - A new field on `Menu`, `Step`, `Dish` or `Appliance` needs adding to the checks in `backup.ts`.
 - A running cook is a snapshot: plan changes only apply after stopping and starting again.
 - `christmas.ts` only seeds a new browser; the owner's own menu will differ.

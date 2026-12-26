@@ -6,7 +6,7 @@ import { MenuPicker } from './components/MenuPicker';
 import { PlanView } from './components/PlanView';
 import { SettingsPage } from './components/SettingsPage';
 import { ThemePicker } from './components/ThemePicker';
-import { unlockAudio } from './lib/device';
+import { unlockAudio, type AlertStyle } from './lib/device';
 import { buildKitchen, type OldKitchen } from './lib/kitchen';
 import { initialLibrary, type Library } from './lib/menus';
 import { buildPlan, doneSteps } from './lib/schedule';
@@ -35,6 +35,7 @@ export function App() {
   const [savedDishes, setSavedDishes] = useStored<Dish[]>('dinner-bell:dishes', () => []);
   const [themeId, setThemeId] = useStored<string>('dinner-bell:theme', () => 'oat');
   const [spoken, setSpoken] = useStored<boolean>('dinner-bell:speak', () => true);
+  const [alertStyle, setAlertStyle] = useStored<AlertStyle>('dinner-bell:alerts', () => 'normal');
   useLayoutEffect(() => applyTheme(findTheme(themeId)), [themeId]);
   const [tab, setTab] = useState<'menu' | 'plan' | 'kitchen' | 'settings'>('menu');
   const plan = useMemo(
@@ -64,11 +65,15 @@ export function App() {
           onStop={() => setSession(null)}
           spoken={spoken}
           onSpokenChange={setSpoken}
+          alertStyle={alertStyle}
+          onAlertStyleChange={setAlertStyle}
         />
       ) : tab === 'settings' ? (
         <SettingsPage
           spoken={spoken}
           onSpokenChange={setSpoken}
+          alertStyle={alertStyle}
+          onAlertStyleChange={setAlertStyle}
           data={{ library, kitchen, savedDishes, theme: themeId }}
           onImport={(data) => {
             setLibrary(data.library);

@@ -15,36 +15,58 @@ export function unlockAudio(): void {
 
 export const audioReady = () => audio?.state === 'running';
 
-export function ringBell(): void {
-  navigator.vibrate?.([300, 150, 300]);
+export type AlertStyle = 'gentle' | 'normal' | 'insistent';
+
+interface Style {
+  label: string;
+  /** How often an alert comes back until it's ticked off. */
+  repeatSeconds: number;
+  strikes: number;
+  volume: number;
+  vibrate: number[];
+}
+
+export const ALERT_STYLES: Record<AlertStyle, Style> = {
+  gentle: { label: 'Gentle: one soft chime, every 2 minutes', repeatSeconds: 120, strikes: 1, volume: 0.35, vibrate: [200] },
+  normal: { label: 'Normal: two chimes, every 30 seconds', repeatSeconds: 30, strikes: 2, volume: 0.7, vibrate: [300, 150, 300] },
+  insistent: { label: 'Insistent: three chimes, every 5 seconds', repeatSeconds: 5, strikes: 3, volume: 1, vibrate: [300, 150, 300] },
+};
+
+const STRIKE_SECONDS = 0.35;
+const RING_SECONDS = 0.9;
+
+export function ringBell(style: AlertStyle): void {
+  const { strikes, volume, vibrate } = ALERT_STYLES[style];
+  navigator.vibrate?.(vibrate);
   if (!audio || audio.state !== 'running') return;
-  for (const delay of [0, 0.35, 0.7]) {
-    const t = audio.currentTime + delay;
+  for (let strike = 0; strike < strikes; strike++) {
+    const t = audio.currentTime + strike * STRIKE_SECONDS;
     for (const [freq, level] of [[880, 0.6], [2217, 0.25]]) {
       const osc = audio.createOscillator();
       const gain = audio.createGain();
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(level, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.9);
+      gain.gain.setValueAtTime(level * volume, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + RING_SECONDS);
       osc.connect(gain).connect(audio.destination);
       osc.start(t);
-      osc.stop(t + 0.9);
+      osc.stop(t + RING_SECONDS);
     }
   }
 }
 
-/** The bell takes this long, so speech starts afterwards. */
-const BELL_MS = 1600;
+/** Speech starts once the bell has rung. */
+const bellMs = (style: AlertStyle) => ((ALERT_STYLES[style].strikes - 1) * STRIKE_SECONDS + RING_SECONDS) * 1000;
 
 /** Rings, then says the text if there is any. Returns a function that cancels what's still to come. */
-export function alertCook(text: string): () => void {
-  ringBell();
-  const timer = text ? setTimeout(speak, BELL_MS, text) : undefined;
+export function alertCook(text: string, style: AlertStyle): () => void {
+  ringBell(style);
+  const timer = text ? setTimeout(speak, bellMs(style), text) : undefined;
   return () => clearTimeout(timer);
 }
 
-/** How long to leave before alerting again. */
-export const repeatMs = (text: string) => Math.max(5000, text ? BELL_MS + speakingMs(text) + 1500 : 0);
+/** How long to leave before alerting again: never so soon that it talks over itself. */
+export const repeatMs = (text: string, style: AlertStyle) =>
+  Math.max(ALERT_STYLES[style].repeatSeconds * 1000, text ? bellMs(style) + speakingMs(text) + 1500 : 0);
 
 export type WakeState = 'on' | 'off' | 'unsupported';
 

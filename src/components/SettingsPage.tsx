@@ -1,7 +1,8 @@
 import type { BackupData } from '../lib/backup';
-import { alertCook, unlockAudio } from '../lib/device';
+import { alertCook, unlockAudio, type AlertStyle } from '../lib/device';
 import { canSpeak, spokenText } from '../lib/speech';
 import { day, clock } from '../lib/format';
+import { AlertStylePicker } from './AlertStylePicker';
 import { BackupCard } from './BackupCard';
 
 interface Props {
@@ -9,14 +10,17 @@ interface Props {
   onImport: (data: BackupData) => void;
   spoken: boolean;
   onSpokenChange: (spoken: boolean) => void;
+  alertStyle: AlertStyle;
+  onAlertStyleChange: (style: AlertStyle) => void;
 }
 
-export function SettingsPage({ data, onImport, spoken, onSpokenChange }: Props) {
+export function SettingsPage({ data, onImport, spoken, onSpokenChange, alertStyle, onAlertStyleChange }: Props) {
   const built = new Date(__BUILT_AT__).getTime();
   return (
     <>
       <h2>Settings</h2>
       <div className="card">
+        <AlertStylePicker value={alertStyle} onChange={onAlertStyleChange} />
         {canSpeak() ? (
           <label className="check">
             <input type="checkbox" checked={spoken} onChange={(e) => onSpokenChange(e.target.checked)} />
@@ -28,7 +32,7 @@ export function SettingsPage({ data, onImport, spoken, onSpokenChange }: Props) 
         <button
           onClick={() => {
             unlockAudio();
-            alertCook(spoken ? spokenText(['Roast potatoes: turn them over']) : '');
+            alertCook(spoken ? spokenText(['Roast potatoes: turn them over']) : '', alertStyle);
           }}
         >
           Test the alert
