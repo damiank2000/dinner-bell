@@ -2,7 +2,9 @@
 
 ## Next, in priority order
 
-1. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
+1. **Import a recipe from a photo:** probably needs an AI model reading it, with the owner's own API key kept on the
+   device. Meanwhile the phone's text recognition and pasting works.
+2. **Import a recipe from a link:** the browser can't fetch most recipe sites itself, so it needs a service that can.
 
 ## Ideas offered, not agreed
 
@@ -35,3 +37,4 @@
 - [x] **Snooze a reminder:** quieten an alert and have it come back in 5 minutes. The meal does not move.
 - [x] **Cook for 5 more minutes:** on the alert that ends a cooking step. Later jobs move to match.
 - [x] **Busy times:** a bar chart under Plan of the things wanting the cook in each slot.
+- [x] **Import a pasted recipe:** read into steps by rules, then checked before it is added. To be tried on real recipes.

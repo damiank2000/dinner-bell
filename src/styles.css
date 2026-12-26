@@ -16,7 +16,7 @@ p { margin: .25rem 0 .75rem; }
 small { display: block; color: var(--muted); font-weight: normal; }
 summary small, .big small { display: inline; margin-left: .5rem; font-size: .9rem; }
 button, input, select { font: inherit; color: inherit; min-height: 2.75rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); padding: .4rem .7rem; }
-input:not([type=checkbox]):not([type=radio]), select { width: 100%; min-width: 0; }
+input:not([type=checkbox]):not([type=radio]), select, textarea { width: 100%; min-width: 0; }
 button { cursor: pointer; font-weight: 600; margin: .25rem 0; }
 button:disabled { opacity: .4; cursor: default; }
 button.primary, nav button[aria-current=true] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -131,3 +131,4 @@ button.tick { align-self: center; flex-shrink: 0; min-width: 2.75rem; margin: 0;
 .busy ul { list-style: none; padding: 0; margin: 0; }
 .busy li { padding: .25rem 0; }
 .busy li time { color: var(--muted); margin-right: .4rem; }
+textarea { font: inherit; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: .6rem; padding: .7rem; box-sizing: border-box; resize: vertical; }

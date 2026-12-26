@@ -7,6 +7,7 @@ import { allSteps, prepSteps } from '../lib/schedule';
 import { stepChoices, type StepChoice } from '../lib/links';
 import type { Dish, Kitchen, Menu, Method, Step } from '../types';
 import { NewDishDialog } from './NewDishDialog';
+import { RecipeDialog } from './RecipeDialog';
 import { SavedDishesDialog } from './SavedDishesDialog';
 import { Renamable } from './Renamable';
 import { NumberInput } from './NumberInput';
@@ -29,6 +30,7 @@ interface Props {
 export function MenuEditor({ menu, kitchen, saved, onChange, onSavedChange }: Props) {
   const [adding, setAdding] = useState(false);
   const [choosing, setChoosing] = useState(false);
+  const [pasting, setPasting] = useState(false);
   const setDishes = (dishes: Dish[]) => onChange({ ...menu, dishes });
   const setDish = (dish: Dish) => setDishes(menu.dishes.map((d) => (d.id === dish.id ? dish : d)));
 
@@ -57,6 +59,19 @@ export function MenuEditor({ menu, kitchen, saved, onChange, onSavedChange }: Pr
         + Add a dish
       </button>
       <button onClick={() => setChoosing(true)}>+ Add a saved dish</button>
+      <button onClick={() => setPasting(true)}>+ Add from a recipe</button>
+      {pasting && (
+        <RecipeDialog
+          kitchen={kitchen}
+          saved={saved}
+          onAdd={(dish, keep) => {
+            if (keep) onSavedChange(saveDish(saved, dish));
+            setDishes([...menu.dishes, dish]);
+            setPasting(false);
+          }}
+          onClose={() => setPasting(false)}
+        />
+      )}
       {choosing && (
         <SavedDishesDialog
           saved={saved}
