@@ -1,11 +1,8 @@
 # To do
 
-Item 1 came from cooking Christmas dinner 2026.
-
 ## Next, in priority order
 
-1. **Busy times:** show when the cook will be busiest, perhaps as a graph.
-2. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
+1. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
 
 ## Ideas offered, not agreed
 
@@ -37,3 +34,4 @@ Item 1 came from cooking Christmas dinner 2026.
 - [x] **Calmer alerts:** gentle, normal (default) or insistent, chosen in Settings or while cooking.
 - [x] **Snooze a reminder:** quieten an alert and have it come back in 5 minutes. The meal does not move.
 - [x] **Cook for 5 more minutes:** on the alert that ends a cooking step. Later jobs move to match.
+- [x] **Busy times:** a bar chart under Plan of the things wanting the cook in each slot.

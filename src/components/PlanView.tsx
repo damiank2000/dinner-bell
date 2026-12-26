@@ -4,6 +4,7 @@ import { clock, day } from '../lib/format';
 import { allSteps, doneSteps, prepSteps, type Plan } from '../lib/schedule';
 import { MINUTE } from '../lib/session';
 import type { Kitchen, Menu } from '../types';
+import { BusyChart } from './BusyChart';
 import { Timeline } from './Timeline';
 
 interface Props {
@@ -16,7 +17,7 @@ interface Props {
 
 export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) {
   const [hot, setHot] = useState<string[]>([]);
-  const [view, setView] = useState<'timeline' | 'appliances' | 'list'>('timeline');
+  const [view, setView] = useState<'timeline' | 'appliances' | 'busy' | 'list'>('timeline');
   const serveAt = new Date(menu.serveAt).getTime();
   const tasks = plan.tasks.map((t) => ({ ...t, start: serveAt + t.start * MINUTE, end: serveAt + t.end * MINUTE }));
   const events = buildEvents(tasks, serveAt, kitchen, MINUTE, hot);
@@ -150,14 +151,14 @@ export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) 
       {checklist}
 
       <div className="row">
-        {(['timeline', 'appliances', 'list'] as const).map((v) => (
+        {(['timeline', 'appliances', 'busy', 'list'] as const).map((v) => (
           <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>
-            {{ timeline: 'Timeline', appliances: 'Appliances', list: 'List' }[v]}
+            {{ timeline: 'Timeline', appliances: 'Appliances', busy: 'Busy times', list: 'List' }[v]}
           </button>
         ))}
       </div>
 
-      {view !== 'list' && (
+      {(view === 'timeline' || view === 'appliances') && (
         <Timeline
           tasks={tasks}
           events={events}
@@ -166,6 +167,8 @@ export function PlanView({ menu, plan, kitchen, onStart, onMenuChange }: Props) 
           by={view === 'appliances' ? 'appliance' : 'dish'}
         />
       )}
+
+      {view === 'busy' && <BusyChart events={events} tasks={tasks} />}
 
       {view === 'list' && (
         <ol className="timeline">
