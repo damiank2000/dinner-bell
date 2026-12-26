@@ -9,9 +9,18 @@ export interface Session {
   acked: string[];
   /** Appliances that were already on when cooking started. */
   hot?: string[];
+  /** When each snoozed alert comes back, by alert id. */
+  snoozed?: Record<string, number>;
 }
 
 export const MINUTE = 60_000;
+export const SNOOZE_MINUTES = 5;
+
+/** Quietens alerts for a while. Nothing in the plan moves. */
+export function snooze(session: Session, ids: string[], now: number): Session {
+  const until = now + SNOOZE_MINUTES * MINUTE;
+  return { ...session, snoozed: { ...session.snoozed, ...Object.fromEntries(ids.map((id) => [id, until])) } };
+}
 
 export function startSession(tasks: Task[], serveAt: number, kitchen: Kitchen, hot: string[] = []): Session {
   return {

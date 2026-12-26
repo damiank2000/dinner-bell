@@ -4,7 +4,7 @@ import { buildEvents } from '../lib/events';
 import { clock, countdown } from '../lib/format';
 import { placeLabel } from '../lib/kitchen';
 import { isDishUp } from '../lib/schedule';
-import { delayAll, extendTask, MINUTE, type Session } from '../lib/session';
+import { delayAll, extendTask, MINUTE, snooze, SNOOZE_MINUTES, type Session } from '../lib/session';
 import { canSpeak, spokenText, stopSpeaking } from '../lib/speech';
 import { AlertStylePicker } from './AlertStylePicker';
 import { Timeline } from './Timeline';
@@ -40,7 +40,10 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange, al
 
   const events = buildEvents(session.tasks, session.serveAt, session.kitchen, MINUTE, session.hot);
   const acked = new Set(session.acked);
-  const due = events.filter((e) => e.at <= now && !acked.has(e.id));
+  const waiting = events.filter((e) => e.at <= now && !acked.has(e.id));
+  const snoozedUntil = (id: string) => session.snoozed?.[id] ?? 0;
+  const due = waiting.filter((e) => snoozedUntil(e.id) <= now);
+  const snoozed = waiting.filter((e) => snoozedUntil(e.id) > now);
   const remaining = events.filter((e) => e.at > now && !acked.has(e.id));
   const upcoming = showAll ? remaining : remaining.slice(0, NEXT_COUNT);
   const ticked = events.filter((e) => acked.has(e.id));
@@ -128,13 +131,37 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange, al
               <button className="primary" onClick={() => ack(e.id)}>
                 Done
               </button>
+              <button onClick={() => onChange(snooze(session, [e.id], Date.now()))}>Snooze {SNOOZE_MINUTES} min</button>
             </div>
           ))}
           {due.length > 1 && (
-            <button onClick={() => onChange({ ...session, acked: [...session.acked, ...due.map((e) => e.id)] })}>
-              All done
-            </button>
+            <div className="row">
+              <button onClick={() => onChange({ ...session, acked: [...session.acked, ...due.map((e) => e.id)] })}>
+                All done
+              </button>
+              <button onClick={() => onChange(snooze(session, due.map((e) => e.id), Date.now()))}>Snooze all</button>
+            </div>
           )}
+        </section>
+      )}
+
+      {snoozed.length > 0 && (
+        <section>
+          <h2>Snoozed</h2>
+          <ul className="timeline">
+            {snoozed.map((e) => (
+              <li key={e.id} className={e.kind}>
+                <time>{countdown(snoozedUntil(e.id) - now)}</time>
+                <div>
+                  <strong>{e.title}</strong>
+                  <small>{e.detail}</small>
+                </div>
+                <button className="tick" aria-label={`Done: ${e.title}`} onClick={() => ack(e.id)}>
+                  ✓
+                </button>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
