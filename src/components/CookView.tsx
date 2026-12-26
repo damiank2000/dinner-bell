@@ -4,7 +4,7 @@ import { buildEvents } from '../lib/events';
 import { clock, countdown } from '../lib/format';
 import { placeLabel } from '../lib/kitchen';
 import { isDishUp } from '../lib/schedule';
-import { delayAll, extendTask, MINUTE, snooze, SNOOZE_MINUTES, type Session } from '../lib/session';
+import { cookingEndedBy, delayAll, extendTask, MINUTE, snooze, SNOOZE_MINUTES, type Session } from '../lib/session';
 import { canSpeak, spokenText, stopSpeaking } from '../lib/speech';
 import { AlertStylePicker } from './AlertStylePicker';
 import { Timeline } from './Timeline';
@@ -84,6 +84,7 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange, al
     setTimeout(alertCook, 200, text, alertStyle);
   };
 
+  const cookLonger = (stepId: string) => onChange(extendTask(session, stepId, 5, Date.now()));
   const ack = (id: string) => onChange({ ...session, acked: [...session.acked, id] });
   const undo = (id: string) => onChange({ ...session, acked: session.acked.filter((a) => a !== id) });
 
@@ -113,27 +114,32 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange, al
       {due.length > 0 && (
         <section className="due" role="alert">
           <h2>Do now</h2>
-          {due.map((e) => (
-            <div key={e.id} className="card alarm">
-              <time>{clock(e.at)}</time>
-              <strong>{e.title}</strong>
-              <small>{e.items ? `${e.detail.split(' · ')[0]}. Tick each one as you go.` : e.detail}</small>
-              {e.items?.map((item) => (
-                <label key={item.id} className="check">
-                  <input
-                    type="checkbox"
-                    checked={acked.has(item.id)}
-                    onChange={(event) => (event.target.checked ? ack(item.id) : undo(item.id))}
-                  />
-                  {item.name}
-                </label>
-              ))}
-              <button className="primary" onClick={() => ack(e.id)}>
-                Done
-              </button>
-              <button onClick={() => onChange(snooze(session, [e.id], Date.now()))}>Snooze {SNOOZE_MINUTES} min</button>
-            </div>
-          ))}
+          {due.map((e) => {
+            // A combined dishing up covers several dishes, so has no one thing to give longer.
+            const cooking = e.items ? undefined : cookingEndedBy(session, e.id);
+            return (
+              <div key={e.id} className="card alarm">
+                <time>{clock(e.at)}</time>
+                <strong>{e.title}</strong>
+                <small>{e.items ? `${e.detail.split(' · ')[0]}. Tick each one as you go.` : e.detail}</small>
+                {e.items?.map((item) => (
+                  <label key={item.id} className="check">
+                    <input
+                      type="checkbox"
+                      checked={acked.has(item.id)}
+                      onChange={(event) => (event.target.checked ? ack(item.id) : undo(item.id))}
+                    />
+                    {item.name}
+                  </label>
+                ))}
+                <button className="primary" onClick={() => ack(e.id)}>
+                  Done
+                </button>
+                <button onClick={() => onChange(snooze(session, [e.id], Date.now()))}>Snooze {SNOOZE_MINUTES} min</button>
+                {cooking && <button onClick={() => cookLonger(cooking.step.id)}>Cook 5 min longer</button>}
+              </div>
+            );
+          })}
           {due.length > 1 && (
             <div className="row">
               <button onClick={() => onChange({ ...session, acked: [...session.acked, ...due.map((e) => e.id)] })}>
@@ -224,7 +230,7 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange, al
                 </strong>
                 <small>{[`${countdown(t.end - now)} left`, placeLabel(t, session.kitchen)].filter(Boolean).join(' · ')}</small>
               </div>
-              <button onClick={() => onChange(extendTask(session, t.step.id, 5))}>+5 min</button>
+              <button onClick={() => cookLonger(t.step.id)}>+5 min</button>
             </div>
           ))}
           {dishingUp && (
@@ -233,7 +239,7 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange, al
                 <strong>Dishing up</strong>
                 <small>{countdown(dishingUp.end - now)} left</small>
               </div>
-              <button onClick={() => onChange(extendTask(session, dishingUp.step.id, 5))}>+5 min</button>
+              <button onClick={() => cookLonger(dishingUp.step.id)}>+5 min</button>
             </div>
           )}
         </section>

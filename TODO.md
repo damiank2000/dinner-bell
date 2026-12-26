@@ -1,14 +1,11 @@
 # To do
 
-Items 1 and 2 came from cooking Christmas dinner 2026.
+Item 1 came from cooking Christmas dinner 2026.
 
 ## Next, in priority order
 
-1. **Cook for 5 more minutes:** a button on the "take off the heat" alert that gives the food longer. Not the same as
-  snoozing, which only repeats the reminder. "+5 min" under On the go does this, but has gone by the time the alert
-  rings.
-2. **Busy times:** show when the cook will be busiest, perhaps as a graph.
-3. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
+1. **Busy times:** show when the cook will be busiest, perhaps as a graph.
+2. **Import from a recipe:** turn a recipe into a dish with its steps and timings. Details to be agreed.
 
 ## Ideas offered, not agreed
 
@@ -39,3 +36,4 @@ Items 1 and 2 came from cooking Christmas dinner 2026.
 - [x] **Just in time dishes:** tick "Serve straight away" on a dish to have it cooked last. To be tried on a real cook.
 - [x] **Calmer alerts:** gentle, normal (default) or insistent, chosen in Settings or while cooking.
 - [x] **Snooze a reminder:** quieten an alert and have it come back in 5 minutes. The meal does not move.
+- [x] **Cook for 5 more minutes:** on the alert that ends a cooking step. Later jobs move to match.

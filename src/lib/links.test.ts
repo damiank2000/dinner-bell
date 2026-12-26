@@ -46,7 +46,7 @@ describe('waiting for another dish', () => {
 
   it('keeps the order when the first job overruns', () => {
     const session = startSession(buildPlan([potatoes, beef, gravy], kitchen).tasks, 0, kitchen);
-    const later = extendTask(session, 'beef-roast', 20);
+    const later = extendTask(session, 'beef-roast', 20, session.tasks.find((t) => t.step.id === 'beef-roast')!.start);
     const get = (id: string) => later.tasks.find((t) => t.step.id === id)!;
     expect(get('saute').start).toBeGreaterThanOrEqual(get('beef-roast').end);
   });

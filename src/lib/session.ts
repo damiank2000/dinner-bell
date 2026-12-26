@@ -44,16 +44,38 @@ export function delayAll(session: Session, minutes: number, now: number): Sessio
   };
 }
 
-/** Gives one step longer, and pushes back everything due after it was going to finish. */
-export function extendTask(session: Session, stepId: string, minutes: number): Session {
+/**
+ * Gives one step longer: 5 minutes from when it was due to finish, or from now if that has
+ * passed. What follows it moves to match, along with everything else not yet started.
+ */
+export function extendTask(session: Session, stepId: string, minutes: number, now: number): Session {
   const target = session.tasks.find((t) => t.step.id === stepId);
   if (!target) return session;
-  const ms = minutes * MINUTE;
+  const end = Math.max(target.end, now) + minutes * MINUTE;
+  const ms = end - target.end;
   const tasks = session.tasks.map((t) => {
-    if (t === target) return { ...t, end: t.end + ms };
-    return t.start >= target.end ? { ...t, start: t.start + ms, end: t.end + ms } : t;
+    if (t === target) return { ...t, end };
+    const follows = t.start >= target.end && (t.start > now || t.dishId === target.dishId);
+    return follows ? { ...t, start: t.start + ms, end: t.end + ms } : t;
   });
-  return { ...session, tasks, serveAt: session.serveAt + ms };
+  // Any snooze on its alerts no longer applies.
+  const snoozed = { ...session.snoozed };
+  delete snoozed[`${stepId}:done`];
+  for (const t of session.tasks) if (t.dishId === target.dishId && t.start >= target.end) delete snoozed[`${t.step.id}:start`];
+  return { ...session, tasks, serveAt: session.serveAt + ms, snoozed };
+}
+
+/**
+ * The cooking that an alert brings to an end, if it does: the step to take off the heat, or
+ * the one that runs straight into the job being announced.
+ */
+export function cookingEndedBy(session: Session, eventId: string): Task | undefined {
+  const [stepId, kind] = [eventId.slice(0, eventId.lastIndexOf(':')), eventId.slice(eventId.lastIndexOf(':') + 1)];
+  const task = session.tasks.find((t) => t.step.id === stepId);
+  if (!task || (kind !== 'done' && kind !== 'start')) return undefined;
+  const cooking =
+    kind === 'done' ? task : session.tasks.find((t) => t !== task && t.dishId === task.dishId && t.end === task.start);
+  return cooking && !cooking.step.handsOn && cooking.step.appliance !== 'none' ? cooking : undefined;
 }
 
 /** Carries a cook that was already running into the current format. */

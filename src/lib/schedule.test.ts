@@ -80,7 +80,7 @@ describe('events and delays', () => {
 
   it('extends one step and keeps its follow-on attached', () => {
     const roast = session.tasks.find((t) => t.step.name === 'Roast' && t.dishId === 'beef')!;
-    const later = extendTask(session, roast.step.id, 10);
+    const later = extendTask(session, roast.step.id, 10, roast.start);
     const newRoast = later.tasks.find((t) => t.step.id === roast.step.id)!;
     const rest = later.tasks.find((t) => t.dishId === 'beef' && t.step.name.startsWith('Lift'))!;
     expect(newRoast.end).toBe(roast.end + 10 * MINUTE);
