@@ -63,7 +63,14 @@ const step = shape({
   after: optional(list(text)),
 } satisfies Record<keyof Step, Check>);
 
-const dish = shape({ id: text, name: text, steps: list(step), dishUp: optional(whole(0)), justInTime: optional(flag) });
+const dish = shape({
+  id: text,
+  name: text,
+  steps: list(step),
+  dishUp: optional(whole(0)),
+  justInTime: optional(flag),
+  ingredients: optional(list(text)),
+} satisfies Record<keyof Dish, Check>);
 
 const appliance = shape({
   id: text,

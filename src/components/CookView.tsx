@@ -8,11 +8,15 @@ import { cookingEndedBy, delayAll, extendTask, MINUTE, snooze, SNOOZE_MINUTES, t
 import { canSpeak, spokenText, stopSpeaking } from '../lib/speech';
 import { AlertStylePicker } from './AlertStylePicker';
 import { Timeline } from './Timeline';
+import { Ingredients } from './Ingredients';
+import type { Dish } from '../types';
 
 const NEXT_COUNT = 5;
 
 interface Props {
   session: Session;
+  /** The menu being cooked, for its ingredient lists. */
+  dishes: Dish[];
   onChange: (s: Session) => void;
   onStop: () => void;
   /** Read alerts out as well as ringing. */
@@ -22,7 +26,7 @@ interface Props {
   onAlertStyleChange: (style: AlertStyle) => void;
 }
 
-export function CookView({ session, onChange, onStop, spoken, onSpokenChange, alertStyle, onAlertStyleChange }: Props) {
+export function CookView({ session, dishes, onChange, onStop, spoken, onSpokenChange, alertStyle, onAlertStyleChange }: Props) {
   const wake = useWakeLock();
   const [now, setNow] = useState(Date.now);
   const [showTimeline, setShowTimeline] = useState(false);
@@ -241,6 +245,14 @@ export function CookView({ session, onChange, onStop, spoken, onSpokenChange, al
               </div>
               <button onClick={() => cookLonger(dishingUp.step.id)}>+5 min</button>
             </div>
+          )}
+        </section>
+      )}
+
+      {dishes.some((d) => d.ingredients?.length) && (
+        <section className="card">
+          {dishes.map(
+            (d) => !!d.ingredients?.length && <Ingredients key={d.id} title={`${d.name}: ingredients`} items={d.ingredients} />,
           )}
         </section>
       )}

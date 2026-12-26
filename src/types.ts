@@ -37,6 +37,8 @@ export interface Step {
 }
 
 export interface Dish {
+  /** As written in the recipe it came from. */
+  ingredients?: string[];
   id: string;
   name: string;
   steps: Step[];

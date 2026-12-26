@@ -61,6 +61,7 @@ export function App() {
       {session ? (
         <CookView
           session={session}
+          dishes={menu.dishes}
           onChange={setSession}
           onStop={() => setSession(null)}
           spoken={spoken}

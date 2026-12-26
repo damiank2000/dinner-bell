@@ -1,4 +1,5 @@
 import type { Method, Step } from '../types';
+import { ingredientLines, prepJobs } from './ingredients';
 import { newId } from './menus';
 
 export interface ReadStep {
@@ -9,6 +10,7 @@ export interface ReadStep {
 
 export interface Recipe {
   name: string;
+  ingredients: string[];
   steps: ReadStep[];
 }
 
@@ -228,12 +230,28 @@ export function readRecipe(contents: string): Recipe {
     steps.push({ step, guessed: minutes === undefined });
   }
 
-  // A preparation time given up front stands in for guesses, if the method has none of its own.
+  // Mise en place, leaving out anything the method already has as a job of its own.
+  const ingredients = ingredientLines(lines.filter((l) => l !== name));
+  const inMethod = steps.filter((s) => s.step.appliance === 'none').map((s) => s.step.name.toLowerCase());
+  const jobs: ReadStep[] = prepJobs(ingredients)
+    .filter((job) => {
+      const [verb] = job.name.toLowerCase().split(' ');
+      const thing = job.name.split(' ').pop()!.toLowerCase();
+      // Whole words, so that "sprinkle with chopped parsley" doesn't count as chopping it.
+      return !inMethod.some((n) => new RegExp(`\\b${verb}\\b`).test(n) && n.includes(thing));
+    })
+    .map(({ name: job, minutes }) => ({
+      step: { id: newId(), name: job, minutes, appliance: 'none', handsOn: true, first: true },
+      guessed: true,
+    }));
+
+  // A preparation time given up front stands in, if there's no prep to go on otherwise.
   const prep = lines.find((l) => /^prep/i.test(l));
   const prepMinutes = prep && minutesIn(prep);
-  if (prepMinutes && !steps.some((s) => s.step.appliance === 'none' && s.step.handsOn)) {
+  if (prepMinutes && !jobs.length && !steps.some((s) => s.step.appliance === 'none' && s.step.handsOn)) {
     steps.unshift({ step: { id: newId(), name: 'Prepare', minutes: prepMinutes, appliance: 'none', handsOn: true }, guessed: false });
   }
 
-  return { name, steps };
+  // With no method there's no recipe to speak of.
+  return { name, ingredients, steps: steps.length ? [...jobs, ...steps] : [] };
 }

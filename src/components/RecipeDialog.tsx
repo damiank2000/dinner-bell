@@ -19,6 +19,8 @@ export function RecipeDialog({ kitchen, saved, onAdd, onClose }: Props) {
   /** What's been read, while it's being checked. */
   const [steps, setSteps] = useState<ReadStep[] | null>(null);
   const [name, setName] = useState('');
+  /** One to a line. */
+  const [ingredients, setIngredients] = useState('');
   const [dishUp, setDishUp] = useState(5);
   const [keep, setKeep] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -28,6 +30,7 @@ export function RecipeDialog({ kitchen, saved, onAdd, onClose }: Props) {
     setFailed(!recipe.steps.length);
     if (!recipe.steps.length) return;
     setName(recipe.name);
+    setIngredients(recipe.ingredients.join('\n'));
     setKeep(!findSaved(saved, recipe.name));
     setSteps(recipe.steps);
   };
@@ -50,7 +53,7 @@ export function RecipeDialog({ kitchen, saved, onAdd, onClose }: Props) {
             <textarea
               rows={10}
               value={text}
-              placeholder={'Title, then the method. Times and temperatures help most.'}
+              placeholder={'Title, ingredients, then the method.'}
               onChange={(e) => setText(e.target.value)}
             />
           </label>
@@ -70,7 +73,11 @@ export function RecipeDialog({ kitchen, saved, onAdd, onClose }: Props) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim()) return;
-            onAdd({ id: newId(), name: name.trim(), steps: steps.map((s) => s.step), dishUp }, keep);
+            const items = ingredients.split('\n').map((l) => l.trim()).filter(Boolean);
+            onAdd(
+              { id: newId(), name: name.trim(), steps: steps.map((s) => s.step), dishUp, ...(items.length ? { ingredients: items } : {}) },
+              keep,
+            );
           }}
         >
           <p className="note">This is a best guess, so check the times and where each step happens.</p>
@@ -83,6 +90,10 @@ export function RecipeDialog({ kitchen, saved, onAdd, onClose }: Props) {
               There's no {APPLIANCE_TYPES[a as Exclude<Method, 'none'>].label.toLowerCase()} in your kitchen.
             </p>
           ))}
+          <label className="field">
+            Ingredients, one to a line
+            <textarea rows={8} value={ingredients} onChange={(e) => setIngredients(e.target.value)} />
+          </label>
           {steps.map(({ step, guessed }, i) => (
             <fieldset key={step.id}>
               <legend>Step {i + 1}</legend>
@@ -126,6 +137,12 @@ export function RecipeDialog({ kitchen, saved, onAdd, onClose }: Props) {
                 <input type="checkbox" checked={step.handsOn} onChange={(e) => set(step.id, { handsOn: e.target.checked })} />
                 Hands-on (keeps me busy)
               </label>
+              {step.first !== undefined && (
+                <label className="check">
+                  <input type="checkbox" checked={step.first} onChange={(e) => set(step.id, { first: e.target.checked })} />
+                  Do this before cooking starts
+                </label>
+              )}
               <button className="quiet" type="button" onClick={() => setSteps(steps.filter((s) => s.step.id !== step.id))}>
                 Remove step
               </button>

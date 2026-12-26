@@ -10,6 +10,7 @@ import { NewDishDialog } from './NewDishDialog';
 import { RecipeDialog } from './RecipeDialog';
 import { SavedDishesDialog } from './SavedDishesDialog';
 import { Renamable } from './Renamable';
+import { Ingredients } from './Ingredients';
 import { NumberInput } from './NumberInput';
 
 const METHODS: [Method, string][] = [
@@ -123,7 +124,7 @@ function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: 
   };
   const stored = findSaved(saved, dish.name);
   // Ids differ between copies, so compare everything else.
-  const content = (d: Dish) => JSON.stringify([d.dishUp ?? 0, !!d.justInTime, d.steps.map(({ id: _, after: __, ...step }) => step)]);
+  const content = (d: Dish) => JSON.stringify([d.dishUp ?? 0, !!d.justInTime, d.ingredients ?? [], d.steps.map(({ id: _, after: __, ...step }) => step)]);
   const upToDate = !!stored && content(stored) === content(dish);
   const total = allSteps(dish).reduce((sum, s) => sum + s.minutes, 0);
 
@@ -133,6 +134,7 @@ function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: 
         <summary>
           {dish.name} <small>{total} min</small>
         </summary>
+        {!!dish.ingredients?.length && <Ingredients title="Ingredients" items={dish.ingredients} />}
         {dish.steps.map((step, i) => {
           const set = (patch: Partial<Step>) => setSteps(dish.steps.map((s) => (s === step ? { ...s, ...patch } : s)));
           const hasTemp = step.appliance === 'oven' || step.appliance === 'airfryer';

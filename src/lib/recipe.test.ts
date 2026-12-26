@@ -36,9 +36,9 @@ Keeps for 2 days.`;
   it('takes the title and only the method', () => {
     const recipe = readRecipe(parsnips);
     expect(recipe.name).toBe('Honey roast parsnips');
-    expect(recipe.steps.map((s) => s.step.name)[0]).toBe('Peel and quarter the parsnips');
-    expect(recipe.steps).toHaveLength(5);
-    expect(rows(parsnips)).toEqual([
+    expect(recipe.steps.map((s) => s.step.name).slice(0, 2)).toEqual(['Measure out the ingredients', 'Peel and quarter the parsnips']);
+    expect(recipe.steps).toHaveLength(6);
+    expect(rows(parsnips).slice(1)).toEqual([
       [5, 'none', '', 'hands', ''],
       [5, 'hob', '', '', ''],
       [5, 'none', '', 'hands', 'on'],
@@ -56,6 +56,7 @@ Melt the butter in a large pan and fry the onion for
 vinegar, then cover and simmer for 1 hour, stirring
 every 15 minutes.`;
     expect(rows(photo)).toEqual([
+      [3, 'none', '', 'hands', ''], // slicing the apples
       [5, 'hob', '', 'hands', ''],
       [60, 'hob', '', '', 'on'],
     ]);

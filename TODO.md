@@ -38,3 +38,4 @@
 - [x] **Cook for 5 more minutes:** on the alert that ends a cooking step. Later jobs move to match.
 - [x] **Busy times:** a bar chart under Plan of the things wanting the cook in each slot.
 - [x] **Import a pasted recipe:** read into steps by rules, then checked before it is added. To be tried on real recipes.
+- [x] **Mise en place:** prep steps made from the ingredient list, which is kept with the dish.
