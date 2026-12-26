@@ -134,7 +134,11 @@ function DishCard({ dish, kitchen, others, saved, onSave, onChange, onRemove }: 
         <summary>
           {dish.name} <small>{total} min</small>
         </summary>
-        {!!dish.ingredients?.length && <Ingredients title="Ingredients" items={dish.ingredients} />}
+        <Ingredients
+          title="Ingredients"
+          items={dish.ingredients ?? []}
+          onChange={(items) => onChange({ ...dish, ingredients: items.length ? items : undefined })}
+        />
         {dish.steps.map((step, i) => {
           const set = (patch: Partial<Step>) => setSteps(dish.steps.map((s) => (s === step ? { ...s, ...patch } : s)));
           const hasTemp = step.appliance === 'oven' || step.appliance === 'airfryer';
