@@ -69,6 +69,26 @@ every 15 minutes.`;
     ]);
   });
 
+  it('copes with the chattier style of a cookbook', () => {
+    const text = `Method
+Boil the beans for 5 minutes. Remove from the heat and set aside.
+Heat the oil in a small pan for a minute, then add the seeds and fry until brown.
+This only takes a minute or two, so watch them.
+Add the onion and fry, leaving it for a minute between stirs and repeating this 5 or 6 times.
+Stir in the tomatoes and increase the heat to high.
+While that cooks, finely grind the spices.
+Sprinkle with parsley, then cover and leave to rest for 10 minutes (see page 12).`;
+    expect(rows(text)).toEqual([
+      [5, 'hob', '', '', ''],
+      [3, 'hob', '', 'hands', ''],
+      [6, 'hob', '', 'hands', 'on'],
+      [2, 'hob', '', 'hands', 'on'],
+      [5, 'none', '', 'hands', ''],
+      [10, 'none', '', '', ''],
+    ]);
+    expect(readRecipe(text).steps[5].step.name).not.toContain('page');
+  });
+
   it('finds nothing in text that is not a recipe', () => {
     expect(readRecipe('hello there').steps).toEqual([]);
     expect(readRecipe('').steps).toEqual([]);

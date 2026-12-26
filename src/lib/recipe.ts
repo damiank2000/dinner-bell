@@ -28,11 +28,11 @@ const METHODS: [RegExp, Method][] = [
   [/\bsteam(er|ing)?\b(?! off)/i, 'steamer'],
   [/\b(deep|stir|shallow)[- ]?fr(y|ied)/i, 'hob'],
   [/\b(roast(ing)?|bake[ds]?|baking(?! (powder|soda|tray|sheet|paper|parchment|dish|tin))|in(to)? the oven|grill)\b/i, 'oven'],
-  [/\b(boil(ing)?|simmer|parboil|poach|blanch|fry|frying(?! pan\b)|saut[ée]|sear|brown|melt|sweat|soften|reduce the sauce|hob|(medium|high|low) heat)\b/i, 'hob'],
+  [/\b(boil(ing)?|simmer|parboil|poach|blanch|fry|frying(?! pan\b)|saut[ée]|sear|brown|melt|sweat|soften|reduce the sauce|hob|(medium|high|low) heat|heat to (high|medium|low))\b/i, 'hob'],
 ];
 /** Work on the hob that can't be walked away from. */
-const STAY = /\b(fry|frying|fried|saut[ée]|sear|brown|soften|sweat|melt|whisk(ing)? constantly|stirring (constantly|continuously|all the time))\b/i;
-const PREP = /^(peel|chop|slice|dice|mix|whisk|beat|combine|trim|wash|grate|crush|season|rub|stir together|toss|cut|halve|quarter|score|line|grease|weigh|put .* in(to)? a bowl|make|prepare|roll|knead)\b/i;
+const STAY = /\b(fry|frying|fried|saut[ée]|sear|brown|soften|sweat|melt|whisk(ing)? constantly|stirring (constantly|continuously|all the time)|heat [^.,]*\boil)\b/i;
+const PREP = /^(?:(?:finely|roughly|thinly) )?(grind|peel|chop|slice|dice|mix|whisk|beat|combine|trim|wash|grate|crush|season|rub|stir together|toss|cut|halve|quarter|score|line|grease|weigh|put .* in(to)? a bowl|make|prepare|roll|knead)\b/i;
 /** Jobs that carry on from the cooking before them. */
 const FOLLOW_ON = /^(drain|turn|flip|shake|baste|remove|take|return|add|stir|pour|uncover|cover)\b/i;
 
@@ -43,6 +43,7 @@ const WORD_NUMBERS: Record<string, string> = {
   'quarter of an hour': '15 minutes',
   'an hour': '1 hour',
   'one hour': '1 hour',
+  'a minute or two': '2 minutes',
   'a few minutes': '3 minutes',
   'a couple of minutes': '2 minutes',
   'a minute': '1 minute',
@@ -58,6 +59,17 @@ const tidy = (text: string) =>
     .replace(/(\d)\s*([½¼¾])/g, (_, n: string, f: string) => n + FRACTIONS[f])
     .replace(/[½¼¾]/g, (f) => '0' + FRACTIONS[f]);
 
+/** Waiting that comes after some other small job: "…then cover and leave to rest". */
+const LEFT_TO = /\bleave[^.]{0,25}?\bto (rest|stand|cool|chill|marinate|prove|rise|soak|infuse)\b/i;
+const MEANWHILE = /^(meanwhile|in the meantime|while [^,]+),?\s*/i;
+/** Taking something off the heat for later is over in a moment, and ends that run of cooking. */
+const PUT_BY = /^(remove [^,.]*from the heat|take [^,.]*off the heat|set [^,.]*aside)\b/i;
+/** A remark on how long the step before takes. */
+const REMARK = /^(this|it)\b[^.]{0,20}\btakes?\b/i;
+const NEW_PAN = /\bin(to)? an? (?:(?:small|large|separate|clean|second|another|heavy|deep|frying|non-stick)[ -])*(pan|saucepan|wok|pot|casserole|bowl)\b/i;
+/** "Repeating this 5 or 6 times" */
+const REPEATS = /\brepeat\w*[^.]{0,30}?(\d+)(?:\s*(?:-|or|to)\s*(\d+))?\s*times\b/i;
+
 /** Total minutes mentioned, taking the longer end of a range. */
 export function minutesIn(sentence: string): number | undefined {
   // "Every 10 minutes" says how often, not how long.
@@ -67,6 +79,8 @@ export function minutesIn(sentence: string): number | undefined {
     const each = Number(high ?? low) * (/^h/i.test(unit) ? 60 : /^s/i.test(unit) ? 1 / 60 : 1);
     total = (total ?? 0) + each * (perSide ? 2 : 1);
   }
+  const [, times, most] = text.match(REPEATS) ?? [];
+  if (total !== undefined && times) total *= Number(most ?? times);
   return total === undefined ? undefined : Math.min(720, Math.max(1, Math.round(total)));
 }
 
@@ -135,13 +149,14 @@ const sentences = (line: string): string[] =>
 
 const MAX_NAME = 70;
 function shorten(sentence: string): string {
-  const text = sentence.replace(/[.!;:,\s]+$/, '');
+  const text = sentence.replace(/\s*\((?:see )?(?:page|p\.) ?\d+\)/gi, '').replace(/[.!;:,\s]+$/, '');
   const capital = text.charAt(0).toUpperCase() + text.slice(1);
   if (capital.length <= MAX_NAME) return capital;
   return `${capital.slice(0, capital.lastIndexOf(' ', MAX_NAME))}…`;
 }
 
 const GUESS_MINUTES = 5;
+const QUICK_MINUTES = 2;
 
 /**
  * Makes a rough set of steps out of a pasted recipe. It goes by times, temperatures and
@@ -160,6 +175,7 @@ export function readRecipe(contents: string): Recipe {
 
   const steps: ReadStep[] = [];
   let ovenTemp: number | undefined;
+  let putBy = false;
   for (const sentence of methodLines(lines).flatMap(sentences)) {
     if (sentence === name) continue;
     const temp = temperatureIn(sentence);
@@ -168,26 +184,42 @@ export function readRecipe(contents: string): Recipe {
     // The app says when to turn the oven on, so preheating isn't a step.
     if (/^(pre-?heat|heat the oven|turn (on|up) the oven|set the oven)\b/i.test(sentence)) continue;
 
-    const previous = steps[steps.length - 1]?.step;
+    const last = steps[steps.length - 1];
+    if (REMARK.test(sentence)) {
+      if (last && minutes !== undefined) last.step.minutes += minutes;
+      continue;
+    }
+    if (PUT_BY.test(sentence) && minutes === undefined) {
+      putBy = true;
+      continue;
+    }
+
+    const previous = last?.step;
     const cooking = previous && previous.appliance !== 'none' ? previous : undefined;
-    const waits = WAIT.test(sentence);
+    const leftTo = sentence.search(LEFT_TO);
+    const waits = WAIT.test(sentence) || (leftTo >= 0 && minutesIn(sentence.slice(0, leftTo)) === undefined);
+    const job = sentence.replace(MEANWHILE, '');
     const method = METHODS.find(([p]) => p.test(sentence))?.[1];
     // "Toss in oil and roast for 30 minutes" is roasting; "Chop ready for roasting" is not.
-    const prepOnly = PREP.test(sentence) && (minutes === undefined || !method);
+    const prepOnly = PREP.test(job) && (minutes === undefined || !method);
     let appliance: Method = waits || prepOnly ? 'none' : (method ?? 'none');
     // "Cook for 10 minutes more" carries on wherever the food already is.
     if (appliance === 'none' && !waits && !prepOnly && cooking && minutes !== undefined) appliance = cooking.appliance;
 
     // Short asides with no time, such as "Set aside", add nothing to a plan.
-    if (minutes === undefined && appliance === 'none' && !PREP.test(sentence) && !FOLLOW_ON.test(sentence) && !waits) continue;
+    if (minutes === undefined && appliance === 'none' && !PREP.test(job) && !FOLLOW_ON.test(job) && !waits) continue;
 
-    const carriesOn = !!cooking && (appliance === cooking.appliance || FOLLOW_ON.test(sentence) || waits);
-    const handsOn = !waits && (appliance === 'none' || (appliance === 'hob' && STAY.test(sentence)));
+    const carriesOn =
+      !!cooking && !putBy && !NEW_PAN.test(sentence) && (appliance === cooking.appliance || FOLLOW_ON.test(job) || waits);
+    putBy = false;
+    // Stirring or adding something in takes a moment, with the cook there.
+    const quick = minutes === undefined && /^(stir|add|pour|sprinkle)\b/i.test(job);
+    const handsOn = !waits && (quick || appliance === 'none' || (appliance === 'hob' && STAY.test(sentence)));
     const hasTemp = appliance === 'oven' || appliance === 'airfryer';
     const step: Step = {
       id: newId(),
       name: shorten(sentence),
-      minutes: minutes ?? GUESS_MINUTES,
+      minutes: minutes ?? (quick ? QUICK_MINUTES : GUESS_MINUTES),
       appliance,
       handsOn,
       ...(hasTemp ? { temp: temp ?? (appliance === cooking?.appliance ? cooking.temp : ovenTemp) ?? 180 } : {}),
