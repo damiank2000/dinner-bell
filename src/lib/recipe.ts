@@ -149,7 +149,8 @@ const sentences = (line: string): string[] =>
     .map((s) => s.trim())
     .filter((s) => s.length > 2);
 
-const MAX_NAME = 70;
+/** Only to catch a page of text with no full stops in it. */
+const MAX_NAME = 400;
 function shorten(sentence: string): string {
   const text = sentence.replace(/\s*\((?:see )?(?:page|p\.) ?\d+\)/gi, '').replace(/[.!;:,\s]+$/, '');
   const capital = text.charAt(0).toUpperCase() + text.slice(1);

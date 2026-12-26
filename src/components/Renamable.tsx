@@ -35,7 +35,17 @@ export function Renamable({ name, what, className, onRename, children }: Props) 
           >
             <label className="field">
               {label}
-              <input required pattern=".*\S.*" value={draft} onChange={(e) => setDraft(e.target.value)} />
+              {/* A step can be a whole sentence, so gets room to show it. */}
+              {what === 'step' ? (
+                <textarea
+                  required
+                  rows={5}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value.replace(/\n/g, ' '))}
+                />
+              ) : (
+                <input required pattern=".*\S.*" value={draft} onChange={(e) => setDraft(e.target.value)} />
+              )}
             </label>
             <button className="primary" type="submit">
               Save

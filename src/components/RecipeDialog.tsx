@@ -99,7 +99,7 @@ export function RecipeDialog({ kitchen, saved, onAdd, onClose }: Props) {
               <legend>Step {i + 1}</legend>
               <textarea
                 aria-label={`Step ${i + 1} name`}
-                rows={3}
+                rows={Math.max(3, Math.ceil(step.name.length / 28))}
                 value={step.name}
                 onChange={(e) => set(step.id, { name: e.target.value.replace(/\n/g, ' ') })}
               />
